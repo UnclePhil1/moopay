@@ -335,6 +335,8 @@ export class AgentOps {
       if ((await this.near.ftBalance(usdc.contract, u.accountId)) < live.amountIn) throw new MoopayError("NOTE_NOT_FUNDED", await this.lack(u, Number(live.amountIn) / 10 ** usdc.decimals));
       pinned = { depositAddress: live.depositAddress, amountIn: live.amountIn.toString(), expiresAt: live.expiresAt };
       flows = [{ asset: usdc.contract, to: pinned.depositAddress, amount: pinned.amountIn }];
+      // A fresh deposit address is not registered on the token yet, and registering it costs the wallet a little NEAR. That payment is part of what the passkey signs, or the signer refuses it and the transfer fails.
+      if (!(await this.near.storageRegistered(usdc.contract, pinned.depositAddress))) flows.push({ asset: "NEAR", to: usdc.contract, amount: "1250000000000000000000" });
     }
     if (d.action === "ask" && !approved) return this.ask(u, "send", { ...p, chain, private: priv, ...(pinned ? { pinned } : {}), ...(who.ak ? { agentId: who.ak.id } : {}) }, summary, d.reason, pf, rk.stepUp || bio, undefined, flows);
     let pay: Payment;

@@ -1813,9 +1813,10 @@ test("signer: a cross-chain send from a secure account pays the exact quote the 
 
     const out = await m.ops.send(u, { amountUsd: "5", chain: "eth", recipient: ETH_ADDR, assetSymbol: "USDC" }, false, {}, { origin: "https://moopay.cash" });
     const card = out.card as { id: string; flows: { asset: string; to: string; amount: string }[] };
-    assert.equal(card.flows.length, 1);
+    assert.equal(card.flows.length, 2);
     assert.equal(card.flows[0]!.asset, USDC_CONTRACT);
     assert.match(card.flows[0]!.to, /^dep-/, "the passkey signs the swap service's deposit address");
+    assert.deepEqual([card.flows[1]!.asset, card.flows[1]!.to, card.flows[1]!.amount], ["NEAR", USDC_CONTRACT, "1250000000000000000000"], "a fresh deposit address must be registered on the token, and that fee is signed too");
     assert.equal(a.near.transfers.length, 0, "nothing moves before the approval");
 
     // Someone passing their own "pinned" quote with a request gets it thrown away.

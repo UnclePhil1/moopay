@@ -524,3 +524,12 @@ test("unstake and withdraw: signed on the rNEAR contract only, with nothing atta
   }
   await signer.sign("alice", encodeTransaction(mkc("lst.rhealab.near", "withdraw_all", 0n))); // it only brings money back to the wallet
 });
+
+test("mandate: a cross-chain payment covers registering the deposit address on the token and then paying it", async () => {
+  const signer = setup(small), me = await signer.pubkey("alice"), ph = await enrol(signer, "alice");
+  const dep = "a".repeat(64), reg = mk(me.accountId, me.publicKey, USDC, [actions.functionCall("storage_deposit", { account_id: dep, registration_only: true }, 30n * 10n ** 12n, 1_250_000_000_000_000_000_000n)]);
+  await assert.rejects(signer.sign("alice", encodeTransaction(reg)), code("passkey_required"), "registering costs NEAR, so it needs the passkey too");
+  await mandate(signer, "alice", ph, [{ asset: USDC, to: dep, amount: 5_000_000n }, { asset: "NEAR", to: USDC, amount: 1_250_000_000_000_000_000_000n }]);
+  await signer.sign("alice", encodeTransaction(reg));
+  await signer.sign("alice", encodeTransaction(pay(me, dep, "5000000")));
+});

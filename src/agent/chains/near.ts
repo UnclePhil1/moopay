@@ -6,6 +6,10 @@ import { verifyMessage } from "near-api-js/nep413";
 import { MoopayError } from "../../util/errors.js";
 import type { Config } from "../../../config/index.js";
 
+/** The node said it is rate-limiting us. The payment may or may not have reached the chain, so say that instead of "nothing was taken". */
+const busy = (e: unknown): boolean => /\b429\b|rate limit/i.test(e instanceof Error ? `${e.name} ${e.message}` : String(e));
+const BUSY = "The NEAR network is busy right now. Wait a minute and check your activity before sending again.";
+
 /** A refusal from the TEE signer carries a reason and a message meant for the user ("add a passkey", "over the daily limit"). It must not be replaced by a generic failure. */
 const refusal = (e: unknown): e is MoopayError => e instanceof MoopayError && typeof e.details?.["reason"] === "string";
 
@@ -150,6 +154,7 @@ export function makeNearOps(cfg: Pick<Config, "nearRpcUrl">): NearOps {
       } catch (e) {
         if (refusal(e)) throw e;
         if (e instanceof Error && /time(d)? ?out/i.test(e.message)) throw new MoopayError("UPSTREAM_TIMEOUT", "The NEAR network was slow to answer, so I can't tell yet whether this went through. Check your activity before sending again.");
+        if (busy(e)) throw new MoopayError("UPSTREAM_TIMEOUT", BUSY);
         throw new MoopayError("DEPOSIT_FAILED", "The NEAR transfer didn't go through. Nothing was taken. Try again.");
       }
     },
@@ -189,6 +194,7 @@ export function makeNearOps(cfg: Pick<Config, "nearRpcUrl">): NearOps {
         if (refusal(e)) throw e;
         if (process.env["MOOPAY_DEBUG"]) console.error(`[moopay] ${contractId}.${method} failed:`, e instanceof Error ? `${e.name}: ${e.message}` : e);
         if (e instanceof Error && /time(d)? ?out/i.test(e.message)) throw new MoopayError("UPSTREAM_TIMEOUT", "The NEAR network was slow to answer, so I can't tell yet whether this went through. Check your activity before trying again.");
+        if (busy(e)) throw new MoopayError("UPSTREAM_TIMEOUT", BUSY);
         throw new MoopayError("DEPOSIT_FAILED", "That step on the NEAR network didn't go through. Nothing was taken. Try again.");
       }
     },
@@ -237,7 +243,9 @@ export function makeNearOps(cfg: Pick<Config, "nearRpcUrl">): NearOps {
             gas: FT_GAS,
           });
         }
-      } catch {
+      } catch (e) {
+        // A refusal from the signer (it needs the passkey, a limit) must reach the user, not be hidden behind the transfer failing later.
+        if (refusal(e)) throw e;
         // tokens without NEP-145 reject this call; the ft_transfer below decides
       }
       try {
@@ -254,6 +262,7 @@ export function makeNearOps(cfg: Pick<Config, "nearRpcUrl">): NearOps {
         if (process.env["MOOPAY_DEBUG"]) console.error("[moopay] ft_transfer failed:", e instanceof Error ? `${e.name}: ${e.message}` : e);
         if (e instanceof Error && /time(d)? ?out/i.test(e.message))
           throw new MoopayError("UPSTREAM_TIMEOUT", "The NEAR network was slow to answer, so I can't tell yet whether this went through. Check your activity before sending again.");
+        if (busy(e)) throw new MoopayError("UPSTREAM_TIMEOUT", BUSY);
         throw new MoopayError("DEPOSIT_FAILED", "The payment to the swap service didn't go through. Nothing was taken. Try again.");
       }
     },
