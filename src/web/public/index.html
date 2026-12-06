@@ -27,7 +27,7 @@
   body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 "Inter",system-ui,sans-serif; overflow:hidden; }
   button,input { font:inherit; color:inherit; } button { cursor:pointer; }
   .app { display:flex; flex-direction:column; height:100dvh; }
-  header { display:flex; align-items:center; gap:12px; padding:14px 22px; border-bottom:1px solid var(--line); }
+  header { display:flex; align-items:center; gap:12px; padding:14px 22px; border-bottom:1px solid var(--line); position:relative; z-index:70; }
   header img { height:22px; }
   .spacer { flex:1; }
   .back { display:inline-flex; align-items:center; gap:4px; color:var(--muted); text-decoration:none; font-size:13.5px; padding:6px; margin-left:-6px; border-radius:10px; } .back:hover { color:#f4efe6; background:rgba(244,239,230,.07); }
@@ -112,6 +112,11 @@
   #input { flex:1; min-width:0; background:none; border:0; outline:0; padding:10px 0; } #input::placeholder { color:var(--dim); }
   #send { width:42px; height:42px; border-radius:50%; border:0; background:#f4efe6; display:grid; place-items:center; flex:none; } #send:disabled { opacity:.35; cursor:default; }
   #send svg { width:18px; height:18px; stroke:#000; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  #mic { width:42px; height:42px; border-radius:50%; border:1px solid var(--line2); background:transparent; display:grid; place-items:center; flex:none; cursor:pointer; } #mic[hidden] { display:none; }
+  #mic svg { width:18px; height:18px; stroke:#f4efe6; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  #mic.on { background:#f4efe6; } #mic.on svg { stroke:#000; }
+  .voicebar { position:absolute; left:0; right:0; bottom:calc(100% - 6px); text-align:center; font-size:12px; color:var(--dim); pointer-events:none; } .voicebar span { display:inline-block; padding:4px 12px; border-radius:999px; background:var(--card); border:1px solid var(--line2); } .voicebar span:empty { display:none; }
+  
   .note { text-align:center; font-size:12px; color:var(--dim); margin-top:8px; }
   #palette { width:min(720px,100%); margin:0 auto 10px; max-height:min(280px,38vh); overflow-y:auto; overscroll-behavior:contain; background:var(--card); border:1px solid var(--line2); border-radius:18px; padding:6px; animation:fade .15s; }
   #palette[hidden] { display:none; }
@@ -134,6 +139,22 @@
   .cmd { flex-wrap:wrap; gap:4px 14px; } .cmd b { min-width:0; }
   @media (max-width:400px) { .row { gap:4px 10px; } .big { font-size:28px; } .card { padding:14px; } .modal .box { padding:18px; } .btns .btn { flex:1 1 auto; } }
   @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+  /* language menu (src/web/src/langmenu.ts) */
+  .lm { position:relative; display:inline-block; font:600 13px "Inter",system-ui,sans-serif; }
+  .lm-btn { display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 11px 0 10px; background:transparent; color:var(--muted,#aaa49a); border:1px solid var(--line2,rgba(244,239,230,.16)); border-radius:999px; cursor:pointer; font:inherit; transition:border-color .15s,color .15s,background .15s; }
+  .lm-btn:hover,.lm.open .lm-btn { color:var(--text,#f4efe6); border-color:rgba(244,239,230,.4); background:rgba(244,239,230,.05); }
+  .lm-btn:focus-visible { outline:2px solid #f4efe6; outline-offset:2px; }
+  .lm-btn svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .lm-btn .lm-chev { width:12px; height:12px; transition:transform .18s; } .lm.open .lm-chev { transform:rotate(180deg); }
+  .lm-pop { position:absolute; right:0; top:calc(100% + 8px); min-width:176px; padding:6px; margin:0; list-style:none; background:var(--card,#141414); border:1px solid var(--line2,rgba(244,239,230,.16)); border-radius:16px; box-shadow:0 18px 50px rgba(0,0,0,.55); z-index:60; opacity:0; transform:translateY(-4px) scale(.98); transform-origin:top right; pointer-events:none; transition:opacity .14s,transform .14s; }
+  .lm.open .lm-pop { opacity:1; transform:none; pointer-events:auto; }
+  .lm-item { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:11px; color:var(--text,#f4efe6); cursor:pointer; user-select:none; }
+  .lm-item .lm-code { width:26px; font-size:11px; letter-spacing:.06em; color:var(--muted,#aaa49a); }
+  .lm-item .lm-name { flex:1; font-weight:500; }
+  .lm-item .lm-tick { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; opacity:0; }
+  .lm-item[aria-selected="true"] .lm-tick { opacity:1; }
+  .lm-item:hover,.lm-item.act { background:rgba(244,239,230,.09); }
+  @media (max-width:640px) { .lm-btn { height:32px; padding:0 9px; } .lm-pop { min-width:164px; } }
 </style>
 </head>
 <body>
@@ -142,6 +163,7 @@
     <a class="back" href="/?home" aria-label="Back to the MooPay home page" title="Back to home"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
     <img src="/app/assets/moopay-logo.png" alt="MooPay">
     <span class="spacer"></span>
+    <div id="vlang" translate="no"></div>
     <a class="how" href="/docs" target="_blank" rel="noopener" aria-label="How it works" title="How it works"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span class="txt">How it works</span></a>
     <span class="pill" id="nohist" hidden title="Your chat is not saved. Type /history to change that">Chat not saved</span>
     <span class="pill" id="frozen" hidden title="Nothing can leave this account. Type /unfreeze to lift it">Frozen</span>
@@ -154,13 +176,16 @@
     <div id="palette" hidden></div>
     <form class="cbox" id="form" autocomplete="off">
       <input id="input" placeholder="Tell MooPay what to do, or type / for shortcuts" aria-label="Message">
+      <button id="mic" type="button" hidden aria-label="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button id="send" type="submit" aria-label="Send" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></button>
     </form>
+    <div class="voicebar" id="voicebar"><span id="vstatus" aria-live="polite"></span></div>
     <div class="note">Your agent wallet keeps up to your float. Everything above it goes to your own wallet.</div>
   </div>
 </div>
 
 <script src="/a/passkey.js"></script>
+<script src="/a/voice.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -408,7 +433,7 @@ async function submit(raw) {
   const dots = h("div", { class: "dots", "aria-label": "Thinking" }, h("i"), h("i"), h("i")); b.append(dots); down();
   const bm = b.parentNode; cur = { um, bm, text, cancelled: false };
   try {
-    const res = await api("chat", { method: "POST", body: JSON.stringify({ message: text }) });
+    const res = await api("chat", { method: "POST", body: JSON.stringify({ message: text, lang: vlang }) });
     if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.message || "Something went wrong."); }
     const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
     for (;;) {
@@ -427,7 +452,7 @@ async function submit(raw) {
           r.ic.replaceChildren(e.state === "running" ? h("span", { class: "spin" }) : h("span", { class: e.state === "done" ? "tick" : "", style: e.state === "failed" ? "color:var(--bad)" : "" }, e.state === "done" ? "✓" : "!"));
           r.el.classList.toggle("done", e.state === "done"); work(true, e.label);
         } else if (e.type === "card") { b.append(card(e.card)); b.append(dots); }
-        else if (e.type === "text") { dots.remove(); said = true; await say(b, e.text); }
+        else if (e.type === "text") { dots.remove(); said = true; await say(b, e.text); if (voiceOn && MV) MV.speak(e.text, undefined, vlang); }
         down();
       }
     }
@@ -725,6 +750,103 @@ function pick(c) { pal.hidden = true; if (c.act) { input.value = ""; sync(); ret
 const SEND = "M12 19V5m0 0-6 6m6-6 6 6", STOP = "M7 7h10v10H7z";
 function sync() { const s = $("send"); s.classList.toggle("stop", busy); s.setAttribute("aria-label", busy ? "Stop" : "Send"); s.querySelector("path").setAttribute("d", busy ? STOP : SEND); s.disabled = busy ? false : !input.value.trim(); }
 input.addEventListener("input", () => { sel = 0; paletteFor(input.value); sync(); });
+/* Voice: speak a message with the mic, hear replies read aloud. Opt-in, and the first time it says what the browser does with the audio. */
+const MV = window.MooVoice;
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+let voiceOn = false, vlang = store.get("moopay.voicelang") || (MV ? MV.detectVoiceLang() : "en"), listener = null;
+if (!MV || !MV.VOICE_LANGS.includes(vlang)) vlang = "en";
+const vcopy = () => MV.VOICE_COPY[vlang];
+function paintVoice() {
+  if (!MV) return;
+  if (menu) menu.set(vlang);
+  $("mic").hidden = !MV.canListen(); $("mic").setAttribute("aria-label", vcopy().mic); $("mic").title = vcopy().mic;
+}
+let menu = null;
+if (MV) menu = MV.mountLangMenu($("vlang"), MV.LANG_OPTIONS, vlang, (v) => { if (!MV.VOICE_LANGS.includes(v)) return; vlang = v; store.set("moopay.voicelang", vlang); document.documentElement.lang = v === "pt" ? "pt-BR" : v === "es" ? "es-AR" : "en"; paintVoice(); loadTr(); scheduleTr(); });
+$("mic").addEventListener("click", async () => {
+  if (listener) { listener.stop(); return; }
+  MV.stopSpeaking();
+  if (store.get("moopay.voiceok") !== "1") {
+    if (!(await ask({ title: vcopy().mic, text: vcopy().privacy, confirm: vcopy().ok, cancel: vcopy().cancel }))) return;
+    store.set("moopay.voiceok", "1");
+  }
+  voiceOn = true; store.set("moopay.voiceon", "1"); // using the mic turns voice on: replies are read aloud and a finished sentence is sent
+  const mic = $("mic"), status = $("vstatus");
+  const l = MV.listen(vlang, {
+    onText: (text, final) => { input.value = text; sync(); if (final && text) void submit(); },
+    onEnd: () => { listener = null; mic.classList.remove("on"); status.textContent = ""; },
+    onError: (code) => { status.textContent = code === "not-allowed" || code === "service-not-allowed" ? vcopy().denied : code === "no-speech" || code === "aborted" ? "" : vcopy().unsupported; },
+  });
+  if (!l) { status.textContent = vcopy().unsupported; return; }
+  listener = l; mic.classList.add("on"); status.textContent = vcopy().listening;
+});
+paintVoice();
+/* Language: the whole page, past messages included, follows the chosen language. A few common words are built in; the rest is translated
+   by the server's model once and remembered in this browser. The original words are kept, so switching back (or to a third language) is exact. */
+const SEED = {
+  "How it works": ["Como funciona", "Cómo funciona"], "Ready": ["Pronto", "Listo"], "Offline": ["Offline", "Sin conexión"], "Close": ["Fechar", "Cerrar"], "Send": ["Enviar", "Enviar"], "Message": ["Mensagem", "Mensaje"], "Speak": ["Falar", "Hablar"],
+  "Back to home": ["Voltar ao início", "Volver al inicio"], "Back to the MooPay home page": ["Voltar à página inicial da MooPay", "Volver a la página de inicio de MooPay"],
+  "Chat not saved": ["Conversa não salva", "Chat no guardado"], "Temporary session": ["Sessão temporária", "Sesión temporal"], "Frozen": ["Congelada", "Congelada"],
+  "Tell MooPay what to do, or type / for shortcuts": ["Diga à MooPay o que fazer, ou digite / para atalhos", "Decile a MooPay qué hacer, o escribí / para atajos"],
+  "Where should the money go?": ["Para onde o dinheiro deve ir?", "¿A dónde tiene que ir el dinero?"],
+  "Tell me in plain words. I find the route, send it, and follow it until it lands.": ["Diga em palavras simples. Eu acho a rota, envio e acompanho até chegar.", "Decime con palabras simples. Busco la ruta, lo envío y lo sigo hasta que llegue."],
+  "Who can read your chat": ["Quem pode ler sua conversa", "Quién puede leer tu chat"], "What can you do?": ["O que você sabe fazer?", "¿Qué podés hacer?"],
+  "Choose whether your chat is saved": ["Escolha se a conversa é salva", "Elegí si el chat se guarda"], "Clear this chat": ["Limpar esta conversa", "Limpiar este chat"],
+  "Remove this browser's access": ["Remover o acesso deste navegador", "Quitar el acceso de este navegador"], "What I can do": ["O que eu posso fazer", "Qué puedo hacer"],
+  "Approve payments with your fingerprint, face or PIN": ["Aprove pagamentos com digital, rosto ou PIN", "Aprobá pagos con huella, rostro o PIN"],
+  "Remove or replace a passkey": ["Remover ou trocar uma passkey", "Quitar o cambiar una passkey"], "Turn passkey approval on or off for this app": ["Ligar ou desligar a aprovação por passkey neste app", "Activar o desactivar la aprobación con passkey en esta app"],
+  "Copy": ["Copiar", "Copiar"], "Skip for now": ["Agora não", "Ahora no"], "Cancel": ["Cancelar", "Cancelar"], "Confirm": ["Confirmar", "Confirmar"],
+};
+const trLang = () => (vlang === "pt" ? 0 : 1);
+let trCache = {};
+const loadTr = () => { try { trCache = JSON.parse(store.get("moopay.tr." + vlang) || "{}"); } catch { trCache = {}; } for (const k of Object.keys(trCache)) if (trCache[k] === k) delete trCache[k]; };
+const saveTr = () => { const k = Object.keys(trCache); if (k.length > 600) for (const x of k.slice(0, k.length - 600)) delete trCache[x]; store.set("moopay.tr." + vlang, JSON.stringify(trCache)); };
+const wantsTr = (t) => /\p{L}{3}/u.test(t) && !/^\s*(0x|https?:|\/[a-z-]+\s*$)/i.test(t) && MV.guessLang(t, "en") !== vlang;
+const known = (t) => (vlang === "en" ? undefined : (trCache[t] ?? SEED[t]?.[trLang()]));
+let trTimer = 0, trBusy = false;
+const trSkip = new Set(); // words the server could not translate this visit: shown as they are, not asked again, not remembered
+function slots(root) {
+  const out = [], skip = "script,style,textarea,input,[translate=no]";
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) { if (n.parentElement && !n.parentElement.closest(skip) && n.nodeValue.trim()) out.push({ get: () => n.nodeValue, set: (v) => { n.nodeValue = v; }, rec: n }); }
+  for (const e of root.querySelectorAll("[title],[placeholder],[aria-label]")) { if (e.closest("[translate=no]")) continue; for (const a of ["title", "placeholder", "aria-label"]) if (e.hasAttribute(a) && e.getAttribute(a).trim()) { const key = "__o_" + a; out.push({ get: () => e.getAttribute(a), set: (v) => e.setAttribute(a, v), rec: e, key }); } }
+  return out;
+}
+const recs = new WeakMap();
+/** One sweep: puts known translations on the page and returns the words that still need the server. */
+function sweep() {
+  const need = new Set();
+  for (const sl of slots(document.body)) {
+    const all = recs.get(sl.rec) || {}, key = sl.key || "t", r = all[key], now = sl.get();
+    const o = r && now === r.a ? r.o : now; // the app changed it: the new words are the original
+    const lead = o.match(/^\s*/)[0], tail = o.match(/\s*$/)[0], core = o.trim();
+    let a = o;
+    if (wantsTr(core)) { const t = known(core); if (t) a = lead + t + tail; else if (!trSkip.has(vlang + "|" + core)) need.add(core); }
+    if (a !== now) sl.set(a);
+    all[key] = { o, a }; recs.set(sl.rec, all);
+  }
+  return [...need];
+}
+async function translateDom() {
+  if (trBusy || !MV) return; trBusy = true;
+  try {
+    const list = sweep();
+    for (let i = 0; i < list.length; i += 40) {
+      const chunk = []; let size = 0;
+      for (const t of list.slice(i, i + 40)) { if (size + t.length > 8000) break; chunk.push(t.slice(0, 2000)); size += t.length; }
+      const res = await api("translate", { method: "POST", body: JSON.stringify({ lang: vlang, texts: chunk }) }).then((r) => r.json()).catch(() => null);
+      if (res && Array.isArray(res.texts)) chunk.forEach((t, k) => { if (typeof res.texts[k] === "string" && res.texts[k] !== t) trCache[t] = res.texts[k]; else trSkip.add(vlang + "|" + t); });
+      else for (const t of chunk) trSkip.add(vlang + "|" + t);
+    }
+    if (list.length) { saveTr(); sweep(); }
+  } finally { trBusy = false; }
+}
+function scheduleTr() { clearTimeout(trTimer); trTimer = setTimeout(() => void translateDom(), 350); }
+if (MV) {
+  loadTr();
+  new MutationObserver(scheduleTr).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["title", "placeholder", "aria-label"] });
+  scheduleTr();
+}
 input.addEventListener("keydown", (e) => {
   if (pal.hidden) return;
   if (e.key === "ArrowDown") { e.preventDefault(); sel = (sel + 1) % shown.length; paletteFor(input.value); }

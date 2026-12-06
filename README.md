@@ -315,6 +315,53 @@ Commits from 2026-11-15 00:10 UTC on are not part of the hackathon submission. T
 | 16 Nov | Wrap and stake calls only on their official contracts; storage registration only on known tokens |
 | 17 Nov | `/secure` closes waiting top-ups and approvals instead of blocking on them; recovery-key reminder in the chat; `/removepasskey`; retries for the signer's chain writes |
 
+## MooPit: Built for CoinGecko x Solana Long Tail Hackathon (Post-Dec 1)
+
+MooPit is a separate feature of this repository, served at `/moopit`. It is a 2.5D trading floor where four AI traders watch live Solana long-tail pools and trade a **paper vault**. It uses no MooPay funds and no NEAR account. It was written outside the NEAR submission window (see the AI disclosure below).
+
+**What it does**
+
+| Trader | Job |
+|---|---|
+| Viper | momentum scalper: calls breakouts |
+| Ironclad | rug warden: vetoes risky pools |
+| Macro | cross-chain radar: flags lagging Solana beta when a sector runs |
+| The Bell | executor: fills the vault when a call clears the confidence bar |
+
+The brain (`src/features/moopit/server/brain.ts`) is a deterministic rules engine, with no model and no API key. It pre-filters every pool (liquidity at least $15K, 24h volume at least $25K, rug flags such as top-10 holders over 45%, liquidity pulled, live mint or freeze authority), proposes calls, lets Ironclad veto any buy on a risky pool, and sizes entries from 5% to 20% of the vault. The vault (`web/lib/agentVault.ts`) runs in the browser, marks positions every 5 seconds, and exits on take profit, trailing stop, break-even lock or stop loss, with optional dip rebuys.
+
+**Two agents, no sandbox.** The page watches the 24/7 house agent, or *My agent*, a paper agent that belongs to your MooPay account and keeps trading when the page is closed. My agent has its own controls: Fund (refill the 10 SOL paper vault), Setup (sizing, dip rebuys, exits, session timer, cooldown), Auto-trade on or off, and Sell all. Take profit is set as a multiple (1.5x, 2x, 3x, 5x, 10x or any value above 1.1x); it is stored as a percent, so 2x is +100%. Each open position card shows its last six hours of 5-minute CoinGecko candles behind it, with the average entry as a dashed line (`GET /moopit/api/chart?token=`, cached for a minute). Covered by unit tests; the chart request has not been exercised against live CoinGecko from this code yet.
+
+**How the CoinGecko API is used.** The server calls the on-chain endpoints and keeps the key (`COINGECKO_API_KEY`, `COINGECKO_API_PLAN`) out of the browser:
+
+| Endpoint | Used for |
+|---|---|
+| `/onchain/networks/solana/trending_pools` and `/new_pools` | momentum candidates, fresh launches, the ticker tape |
+| `/onchain/networks/solana/pools/multi/{addresses}` | pool refresh |
+| `/onchain/networks/solana/tokens/{address}/info` | top-10 holder share, mint and freeze authority, honeypot flag, GT score |
+| `/onchain/networks/solana/tokens/{address}/top_traders` | smart-money exits (paid plans only, skipped on Demo) |
+| `/onchain/simple/networks/solana/token_price/{addresses}` | marking open positions to market |
+| `/coins/categories` | cross-chain sector momentum for Macro |
+
+Snapshots are cached for 15 seconds, so many viewers cost one upstream call. If CoinGecko is unreachable the floor falls back to the last snapshot, then to a captured fixture, and says which one it is showing.
+
+**How Solana, Jupiter and Blinks are integrated**
+
+- **Jupiter.** Every paper fill and exit uses a real Jupiter quote (`lite-api.jup.ag/swap/v1`), so route, slippage and price impact are real. Fills above 15% price impact are refused, and a token that cannot be sold really cannot be exited.
+- **Blinks.** The Solana Action endpoint `/moopit/api/actions/trade` is still served (the page no longer has a share button):  the GET returns the card, the POST returns an unsigned Jupiter swap that the visitor's own wallet signs. `/actions.json` maps the path for Blink clients. A call Ironclad blocked is disabled in the card.
+- **Solana.** Mints are validated as base58 addresses on every route. The browser holds no Solana key and signs nothing.
+
+**Wallet flow, whale mirroring and share cards.** With a CoinGecko Analyst key, each focus pool's recent trades and top traders are read. Two or more profitable wallets accumulating add 20 confidence (tag `SMART_MONEY_BACKED`); a pool where fewer than three wallets flipping buy/sell within 60 seconds supply over 75% of the last 50 trades' buy volume is vetoed by Ironclad as wash trading. In Agent Setup you can track up to 3 Solana wallets: when one net-buys $300 or more of a token the agent does not hold, the token goes through Ironclad's guardrails (liquidity $20K+, top 10 holders 40% or less, no wash trading) before Macro and the Bell mirror it. Every closed trade has a **Share PnL** button that draws a 1200x675 PNG card in the browser. Covered by unit tests (`tests/unit/moopit-flow.test.ts`) and the replay snapshot, which includes illustrative flow data and two made-up sample wallets. Not yet run against live CoinGecko wallet data: `top_traders` and wallet trades need the Analyst plan, and the mirror only sees whales' buys from the last 30 minutes.
+
+**Limits, stated plainly.** Live trading is not enabled: the vault is paper-only, the live code path stays compiled behind a constant that is `false`, and the UI says so. Replays use captured CoinGecko snapshots so the floor can be shown at any hour. Memecoins can go to zero and this is not financial advice. MooPit has its own tests (`tests/unit/moopit.test.ts`).
+
+Run it with the rest of MooPay (`npm run build && npm start`, then open `/moopit`). Set `COINGECKO_API_KEY` to use live data; without a key the Demo tier applies and rate limits are lower.
+
+## Voice and language
+
+The chat has a microphone button (browser speech recognition) and a language menu in the header; the page and past messages are translated on request. Voice depends on the browser: Chrome and Safari may send speech to their maker's service.
+
+
 ## Media
 
 ![Landing page](./docs/media/landing.png)

@@ -14,17 +14,17 @@ export function securityHeaders(req: IncomingMessage, res: ServerResponse): void
   res.setHeader("x-content-type-options", "nosniff");
   res.setHeader("x-frame-options", "SAMEORIGIN"); // pay pages open as a sheet inside our own chat page and nowhere else
   res.setHeader("referrer-policy", "no-referrer"); // claim links carry a secret in the path
-  res.setHeader("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=()");
+  res.setHeader("permissions-policy", "camera=(), microphone=(self), geolocation=(), payment=()");
   res.setHeader("content-security-policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
   if (String(req.headers["x-forwarded-proto"] ?? "").startsWith("https")) res.setHeader("strict-transport-security", HSTS);
 }
 
 /** The agent's own pages: no framing, and scripts only from this page's nonce (everything is inline, nothing is loaded from other sites but fonts). */
-export function pageHeaders(res: ServerResponse, nonce: string): void {
+export function pageHeaders(res: ServerResponse, nonce: string, extra: { connect?: string[]; img?: string[] } = {}): void {
   res.setHeader("x-frame-options", "DENY");
   res.setHeader("content-security-policy", [
     "default-src 'self'", `script-src 'nonce-${nonce}'`, `style-src 'self' 'nonce-${nonce}' ${FONT_CSS}`, "style-src-attr 'unsafe-inline'",
-    `font-src ${FONT_FILES}`, "img-src 'self' data:", "connect-src 'self'", "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'", "object-src 'none'",
+    `font-src ${FONT_FILES}`, `img-src 'self' data: ${(extra.img ?? []).join(" ")}`.trim(), `connect-src 'self' ${(extra.connect ?? []).join(" ")}`.trim(), "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'", "object-src 'none'",
   ].join("; "));
 }
 

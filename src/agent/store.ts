@@ -205,6 +205,14 @@ export class AgentStore {
     this.prune(u, now);
     return { u, master: true };
   }
+  /** Who is behind this token, if anyone. Unlike auth() it never creates an account and never extends a session. */
+  find(token: string, now = Date.now()): UserRec | undefined {
+    if (SESSION_RE.test(token)) {
+      const hash = userIdOf(token), u = this.bySession.get(hash);
+      return u?.sessions.find((y) => y.hash === hash && y.expiresAt > now) ? u : undefined;
+    }
+    return MASTER_RE.test(token) ? this.byMaster.get(userIdOf(token)) : undefined;
+  }
   private prune(u: UserRec, now: number): void { const keep = u.chat.filter((m) => (m.at ?? now) > now - chatTtl()); if (keep.length !== u.chat.length) u.chat = keep; }
   open(token: string): UserRec { return this.auth(token).u; }
 

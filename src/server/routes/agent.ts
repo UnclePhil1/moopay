@@ -15,6 +15,7 @@ import { hasPasskey, needsPasskey, Passkeys } from "../../security/passkeys.js";
 import { Tee } from "../tee.js";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
 import type { Vault } from "../../storage/index.js";
+import { isTLang, LANG_NAMES, MAX_CHARS, MAX_ITEMS, translateTexts } from "../translate.js";
 import { clientIp, rateLimiter } from "../middleware/security.js";
 
 const MAX_BODY = 8 * 1024;
@@ -36,7 +37,7 @@ export async function makeAgent(d: AgentDeps) {
   store.useSigner(sig);
   useSecurityLog(`${d.stateFile}.security.log`);
   const turns = new Map<string, Ctl>();
-  const apiLimit = rateLimiter(240, 60_000, now), strictLimit = rateLimiter(12, 60_000, now), chatLimit = rateLimiter(40, 60_000, now);
+  const apiLimit = rateLimiter(240, 60_000, now), strictLimit = rateLimiter(12, 60_000, now), chatLimit = rateLimiter(40, 60_000, now), translateLimit = rateLimiter(30, 60_000, now);
   const day = 24 * 3_600_000, cap = d.aiDaily ?? { user: Number(process.env["AI_USER_DAILY"] ?? 100), ip: Number(process.env["AI_IP_DAILY"] ?? 300), total: Number(process.env["AI_TOTAL_DAILY"] ?? 5000) };
   const userDay = rateLimiter(cap.user, day, now), ipDay = rateLimiter(cap.ip, day, now), totalDay = rateLimiter(cap.total, day, now);
   const STRICT = new Set(["name", "session", "reset", "delete", "signout", "export", "freeze", "backup"]);
@@ -412,6 +413,15 @@ export async function makeAgent(d: AgentDeps) {
         json(res, 200, { ok: true });
         return true;
       }
+      if (op === "translate" && req.method === "POST") {
+        const b = await bodyOf(req);
+        const texts = Array.isArray(b["texts"]) ? (b["texts"] as unknown[]) : [];
+        if (!isTLang(b["lang"]) || !d.llm || !texts.length || texts.length > MAX_ITEMS || !texts.every((t) => typeof t === "string" && t.length > 0 && t.length <= 2000) || (texts as string[]).join("").length > MAX_CHARS) throw new MoopayError("INVALID_INPUT", "Nothing to translate.");
+        if (!translateLimit(ip)) { json(res, 429, { code: "UPSTREAM_TIMEOUT", message: "Slow down a little and try again in a moment." }); return true; }
+        if (!totalDay("all")) { json(res, 429, { code: "UPSTREAM_TIMEOUT", message: "Translation is busy right now." }); return true; }
+        json(res, 200, { texts: await translateTexts(d.llm, model, b["lang"], texts as string[]) });
+        return true;
+      }
       if (op === "chat" && req.method === "POST") {
         const b = await bodyOf(req);
         const text = typeof b["message"] === "string" ? b["message"].trim().slice(0, 2000) : "";
@@ -429,7 +439,7 @@ export async function makeAgent(d: AgentDeps) {
         if (!d.llm) emit({ type: "text", text: "My AI isn't switched on yet. The owner needs to set NEAR_AI_API_KEY (or ANTHROPIC_API_KEY) on the server and restart it." });
         else {
           const had = new Set(u.payments.map((p) => p.id));
-          try { await runTurn({ id, ctl, auditor, extra: CHAT_RULES(CHAT_FEE_BPS()), llm: d.llm, model, u, text, ops, svc: d.svc, ctx, emit: emit as never, context: await contextOf(u).catch(() => "(account details are unavailable right now; call get_account if needed)") }); }
+          try { await runTurn({ id, ctl, auditor, extra: CHAT_RULES(CHAT_FEE_BPS()) + (isTLang(b["lang"]) ? `\n\nThe user chose ${LANG_NAMES[b["lang"]]} as their language for this app: write your reply in it.` : ""), llm: d.llm, model, u, text, ops, svc: d.svc, ctx, emit: emit as never, context: await contextOf(u).catch(() => "(account details are unavailable right now; call get_account if needed)") }); }
           catch (e) { emit({ type: "text", text: failText(e) }); }
           ops.stampFees(u, had, CHAT_FEE_BPS());
         }

@@ -3,8 +3,8 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { builtFile, publicFile } from "../../../config/paths.js";
 import { pageHeaders, walletPageHeaders, withNonce } from "../middleware/security.js";
 
-const PAGES: Record<string, string> = { "/": "landing.html", "/agent": "index.html", "/agent/": "index.html", "/app": "index.html", "/app/": "index.html", "/recover": "recover.html" };
-const IMAGES = new Set(["moopay-logo.png", "moopay-mark.png", "favicon.png"]);
+const PAGES: Record<string, string> = { "/": "landing.html", "/agent": "index.html", "/agent/": "index.html", "/app": "index.html", "/app/": "index.html", "/recover": "recover.html", "/moopit": "moopit.html", "/moopit/": "moopit.html" };
+const IMAGES = new Set(["moopay-logo.png", "moopay-mark.png", "favicon.png", "moopit-icon.png"]);
 /** Bundles esbuild writes into public/dist, and how to label them. */
 export const BUNDLES: Record<string, string> = {
   "pay.js": "text/javascript; charset=utf-8",
@@ -14,6 +14,9 @@ export const BUNDLES: Record<string, string> = {
   "passkey.js": "text/javascript; charset=utf-8",
   "approve.js": "text/javascript; charset=utf-8",
   "recovery.js": "text/javascript; charset=utf-8",
+  "moopit.js": "text/javascript; charset=utf-8",
+  "voice.js": "text/javascript; charset=utf-8",
+  "moopit.css": "text/css; charset=utf-8",
   "modal-ui.css": "text/css; charset=utf-8",
   "moopay-logo.png": "image/png",
   "favicon.png": "image/png",
@@ -23,7 +26,8 @@ export const BUNDLES: Record<string, string> = {
 export function sendPage(res: ServerResponse, file: string): void {
   const nonce = randomBytes(16).toString("base64url");
   res.setHeader("content-type", "text/html; charset=utf-8");
-  pageHeaders(res, nonce);
+  // MooPit quotes Jupiter swaps straight from the browser (the API sends CORS headers) and draws its floor with canvas textures.
+  pageHeaders(res, nonce, file === "moopit.html" ? { connect: ["https://lite-api.jup.ag"], img: ["blob:"] } : {});
   res.end(withNonce(publicFile(file), nonce));
 }
 

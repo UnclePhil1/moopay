@@ -1,13 +1,19 @@
 #!/usr/bin/env node
 import { randomBytes } from "node:crypto";
+import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { loadConfig } from "../config/index.js";
 import { loadDotEnv } from "../config/paths.js";
 import { createService, namesFromEnv, privateRouteFromEnv, sponsorFromEnv } from "./agent/index.js";
 import { pickProvider } from "./ai/providers/index.js";
+import { getMembers, setMemberAuth, startHouse, startMembers } from "./features/moopit/server/autopilot.js";
 import { startServer } from "./server/index.js";
 import { makeAgent } from "./server/routes/agent.js";
 import { Vault } from "./storage/index.js";
 import { MoopayError } from "./util/errors.js";
+
+// Node tries each address for 250 ms by default. On a slow link, or one without IPv6, every attempt is cut off
+// ("fetch failed", ETIMEDOUT) while curl succeeds. Give each address a few seconds.
+try { setDefaultAutoSelectFamilyAttemptTimeout(Number(process.env.MOOPAY_CONNECT_TIMEOUT_MS) || 4000); } catch { /* older Node */ }
 
 async function main(): Promise<void> {
   loadDotEnv();
@@ -23,11 +29,14 @@ async function main(): Promise<void> {
   const agent = await makeAgent({ svc: service, stateFile: cfg.stateFile, vault, sponsor: sponsorFromEnv(), names: namesFromEnv(), private: privateRouteFromEnv(), ...(await pickProvider()) });
   agent.startWorker();
   agent.startX();
+  startHouse(cfg.stateFile);
+  setMemberAuth((req) => { const t = req.headers["x-moopay-device"]; return typeof t === "string" ? agent.store.find(t)?.id : undefined; });
+  await startMembers(cfg.stateFile, vault);
   setInterval(() => void service.claimSweep().catch(() => undefined), 10 * 60 * 1000).unref();
 
   startServer({ service, token, agent: agent.handle }, {
     host: bind, port,
-    onStop: async () => { await Promise.all([service.flush(), agent.store.flush()]); },
+    onStop: async () => { await Promise.all([service.flush(), agent.store.flush(), getMembers()?.close()]); },
     onListen: () => {
       console.error(`[moopay] ready on ${bind}:${port} (${cfg.nearNetwork})`);
       // the connector path is a secret: only print it on a local run, never into hosted logs

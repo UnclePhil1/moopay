@@ -1,0 +1,223 @@
+/**
+ * Strategy rules shared by the browser sandbox and the server's house agent: setup, position types and the exit decision.
+ * Pure: no storage, no network, no clock, so both sides decide the same way and tests can pin it.
+ */
+import type { AgentId } from "./personas.js";
+
+export const PAPER_START_SOL = 10;
+/** Where the stop moves once break-even locks: exit at +2% instead of riding to the stop loss. */
+export const BE_LOCK_PCT = 2;
+
+export interface PitSetupConfig {
+  // 1. Entry & sizing
+  /** AGENT_AUTO: the brain sizes each entry (5-20%). CUSTOM: buySize below. */
+  executionMode: "AGENT_AUTO" | "CUSTOM";
+  buySizeType: "PERCENT" | "SOL";
+  buySizeValue: number;
+  maxConcurrentPositions: number;
+  // 2. Exits & break-even trailing stop
+  takeProfitPct: number;
+  /** Stored positive (18 = -18%), measured from the average entry, applied after all DCA rebuys. */
+  stopLossPct: number;
+  breakEvenTriggerPct: number;
+  trailingStopDropPct: number;
+  // 3. DCA dip rebuys
+  dcaEnabled: boolean;
+  dcaTriggerDropPct: number;
+  dcaRebuySizeType: "PERCENT" | "SOL";
+  dcaRebuySizeValue: number;
+  maxRebuysPerToken: number;
+  // 4. Session timer & re-entry cooldown
+  /** 0 = unlimited. */
+  sessionDurationMinutes: number;
+  tokenCooldownMinutes: number;
+  // 5. Whale shadow-mirror
+  /** Up to 3 Solana wallets to mirror. A whale's buy still has to pass Ironclad's guardrails. */
+  trackedWhales: TrackedWhale[];
+  /** On by default once a wallet is tracked. */
+  whaleMirrorEnabled: boolean;
+}
+
+export interface TrackedWhale {
+  /** Base58 Solana public key. */
+  address: string;
+  /** Optional alias, up to 16 characters. */
+  label: string;
+}
+
+export const MAX_TRACKED_WHALES = 3;
+export const MAX_WHALE_LABEL = 16;
+const BASE58_ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+export const isWalletAddress = (s: unknown): s is string => typeof s === "string" && BASE58_ADDR.test(s);
+
+/** Valid, de-duplicated, capped at 3; labels trimmed to 16 characters with control characters removed. */
+export function sanitizeWhales(v: unknown): TrackedWhale[] {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set<string>();
+  const out: TrackedWhale[] = [];
+  for (const w of v) {
+    const address = typeof w?.address === "string" ? w.address.trim() : "";
+    if (!isWalletAddress(address) || seen.has(address)) continue;
+    seen.add(address);
+    // eslint-disable-next-line no-control-regex
+    const label = (typeof w?.label === "string" ? w.label : "").replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, MAX_WHALE_LABEL);
+    out.push({ address, label });
+    if (out.length === MAX_TRACKED_WHALES) break;
+  }
+  return out;
+}
+
+export const DEFAULT_SETUP: PitSetupConfig = {
+  executionMode: "AGENT_AUTO",
+  buySizeType: "PERCENT",
+  buySizeValue: 5,
+  maxConcurrentPositions: 3,
+  takeProfitPct: 100, // 2x
+  stopLossPct: 18,
+  breakEvenTriggerPct: 20,
+  trailingStopDropPct: 12,
+  dcaEnabled: true,
+  dcaTriggerDropPct: 20,
+  dcaRebuySizeType: "PERCENT",
+  dcaRebuySizeValue: 3,
+  maxRebuysPerToken: 3,
+  sessionDurationMinutes: 0,
+  tokenCooldownMinutes: 30,
+  trackedWhales: [],
+  whaleMirrorEnabled: true,
+};
+
+const clampNum = (v: unknown, lo: number, hi: number, fallback: number) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
+};
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
+/** Memecoin talk: 2x is +100%, 10x is +900%. Stored as a percent, shown and typed as a multiple. */
+export const xToPct = (x: number): number => Math.round((x - 1) * 10_000) / 100;
+export const pctToX = (pct: number): number => Math.round((1 + pct / 100) * 100) / 100;
+export const fmtX = (pct: number): string => `${Number.isInteger(pctToX(pct)) ? pctToX(pct) : pctToX(pct).toFixed(1).replace(/\.0$/, "")}x`;
+
+export function sanitizeSetup(c: Partial<PitSetupConfig>): PitSetupConfig {
+  const D = DEFAULT_SETUP;
+  const buySizeType = c.buySizeType === "SOL" ? "SOL" : "PERCENT";
+  const dcaRebuySizeType = c.dcaRebuySizeType === "SOL" ? "SOL" : "PERCENT";
+  const size = (type: "PERCENT" | "SOL", v: unknown, fb: number) =>
+    type === "SOL" ? Math.round(clampNum(v, 0.001, 1_000, fb) * 1e4) / 1e4 : r2(clampNum(v, 0.1, 100, fb));
+  return {
+    executionMode: c.executionMode === "CUSTOM" ? "CUSTOM" : "AGENT_AUTO",
+    buySizeType,
+    buySizeValue: size(buySizeType, c.buySizeValue, buySizeType === "SOL" ? 0.25 : D.buySizeValue),
+    maxConcurrentPositions: Math.round(clampNum(c.maxConcurrentPositions, 1, 20, D.maxConcurrentPositions)),
+    takeProfitPct: r2(clampNum(Math.abs(Number(c.takeProfitPct)), 10, 100_000, D.takeProfitPct)),
+    stopLossPct: r2(clampNum(Math.abs(Number(c.stopLossPct)), 1, 90, D.stopLossPct)),
+    breakEvenTriggerPct: r2(clampNum(c.breakEvenTriggerPct, BE_LOCK_PCT + 1, 500, D.breakEvenTriggerPct)),
+    trailingStopDropPct: r2(clampNum(c.trailingStopDropPct, 1, 90, D.trailingStopDropPct)),
+    dcaEnabled: c.dcaEnabled ?? D.dcaEnabled,
+    dcaTriggerDropPct: r2(clampNum(c.dcaTriggerDropPct, 1, 90, D.dcaTriggerDropPct)),
+    dcaRebuySizeType,
+    dcaRebuySizeValue: size(dcaRebuySizeType, c.dcaRebuySizeValue, dcaRebuySizeType === "SOL" ? 0.1 : D.dcaRebuySizeValue),
+    maxRebuysPerToken: Math.round(clampNum(c.maxRebuysPerToken, 1, 3, D.maxRebuysPerToken)),
+    sessionDurationMinutes: Math.round(clampNum(c.sessionDurationMinutes, 0, 24 * 60, D.sessionDurationMinutes)),
+    tokenCooldownMinutes: Math.round(clampNum(c.tokenCooldownMinutes, 0, 24 * 60, D.tokenCooldownMinutes)),
+    trackedWhales: sanitizeWhales(c.trackedWhales),
+    whaleMirrorEnabled: c.whaleMirrorEnabled ?? D.whaleMirrorEnabled,
+  };
+}
+
+export type VaultMode = "paper" | "live";
+export type CloseReason = "TP" | "TRAIL" | "BE" | "SL" | "MANUAL" | "SELL_ALL";
+export const CLOSE_LABEL: Record<CloseReason, string> = {
+  TP: "TP",
+  TRAIL: "TRAIL TP",
+  BE: `BE +${BE_LOCK_PCT.toFixed(1)}%`,
+  SL: "SL",
+  MANUAL: "MANUAL",
+  SELL_ALL: "SELL ALL",
+};
+
+export interface Position {
+  id: string;
+  mode: VaultMode;
+  /** Mint. */
+  tokenAddress: string;
+  symbol: string;
+  openedBy: AgentId | "manual";
+  /** Raw token units held (string: may exceed 2^53). */
+  tokenAtomic: string;
+  totalSolInvested: number;
+  /** Token-weighted average entry across the first buy and every dip rebuy. */
+  avgEntryPriceUsd: number;
+  /** Price of the most recent fill: the DCA trigger measures from here. */
+  lastEntryPriceUsd: number;
+  lastPriceUsd: number;
+  /** Peak mark since the last fill: drives break-even and the trailing stop. */
+  highestPriceUsd: number;
+  rebuyCount: number;
+  /** A rebuy could not fill (no funds / cap / route): stop waiting for it, let the stop loss arm. */
+  dcaExhausted: boolean;
+  breakEvenLocked: boolean;
+  openedAt: number;
+  /** First fill's price and the pool's fully diluted value then: the share card reads market cap from these. */
+  entryPriceUsd?: number;
+  entryFdvUsd?: number;
+  /** The trader whose call opened it (the Bell executes). */
+  leadAgent?: AgentId;
+  txSig?: string;
+}
+/** Name used in the strategy spec. */
+export type OpenPosition = Position;
+
+export interface ClosedTrade {
+  id: string;
+  mode: VaultMode;
+  symbol: string;
+  tokenAddress: string;
+  solSpent: number;
+  solReceived: number;
+  pnlSol: number;
+  pnlPct: number;
+  reason: CloseReason;
+  rebuys: number;
+  closedAt: number;
+  txSig?: string;
+  // for the share card (absent on older trades)
+  openedAt?: number;
+  entryPriceUsd?: number;
+  exitPriceUsd?: number;
+  entryFdvUsd?: number;
+  leadAgent?: AgentId;
+}
+
+export interface RebuyFill {
+  symbol: string;
+  tokenAddress: string;
+  rebuyCount: number;
+  maxRebuys: number;
+  dropPct: number;
+  solAdded: number;
+  avgEntryPriceUsd: number;
+}
+
+
+/** PnL against the weighted average entry. */
+export const pnlPct = (p: Position) => (p.avgEntryPriceUsd > 0 ? (p.lastPriceUsd / p.avgEntryPriceUsd - 1) * 100 : 0);
+/** Best PnL the position reached since its last fill. */
+export const peakPnlPct = (p: Position) => (p.avgEntryPriceUsd > 0 ? (p.highestPriceUsd / p.avgEntryPriceUsd - 1) * 100 : 0);
+export const trailActive = (p: Position, cfg: PitSetupConfig) => peakPnlPct(p) >= cfg.breakEvenTriggerPct;
+
+/** DCA still owed on this position: the stop loss waits until it is not. `trading` is false while the agent is not allowed to buy. */
+export const dcaPending = (p: Position, cfg: PitSetupConfig, trading: boolean) =>
+  cfg.dcaEnabled && !p.dcaExhausted && p.rebuyCount < cfg.maxRebuysPerToken && trading;
+
+/** Exit decision for one marked position, or null to hold. */
+export function exitFor(p: Position, cfg: PitSetupConfig, trading: boolean): CloseReason | null {
+  const pnl = pnlPct(p);
+  if (pnl >= cfg.takeProfitPct) return "TP";
+  if (p.breakEvenLocked || peakPnlPct(p) >= cfg.breakEvenTriggerPct) {
+    if (pnl <= BE_LOCK_PCT) return "BE";
+    if (p.lastPriceUsd <= p.highestPriceUsd * (1 - cfg.trailingStopDropPct / 100)) return "TRAIL";
+  }
+  if (pnl <= -cfg.stopLossPct && !dcaPending(p, cfg, trading)) return "SL";
+  return null;
+}

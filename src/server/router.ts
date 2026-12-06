@@ -6,6 +6,7 @@ import { publicOrigin, readJson, tokenOk } from "./middleware/body.js";
 import { handlePages, sendBundle, sendWalletPage } from "./routes/pages.js";
 import { handlePay, ID_RE, payApi, sendJson } from "./routes/pay.js";
 import { handleClaims } from "./routes/claims.js";
+import { handleMoopit } from "../features/moopit/server/routes.js";
 
 export interface Routes {
   service: MooPayService;
@@ -29,6 +30,7 @@ export function makeRouter({ service, token, agent }: Routes): (req: IncomingMes
       if (own && String(req.headers.host ?? "").toLowerCase() === `www.${own}`) { res.writeHead(301, { location: `https://${own}${req.url ?? "/"}` }); return void res.end(); }
       const origin = publicOrigin(req);
       if (handlePages(req, res, url.pathname)) return;
+      if (await handleMoopit(req, res, url, origin)) return;
       if (await agent(req, res, url, origin)) return;
       if (url.pathname === "/stats.json" && req.method === "GET") {
         res.setHeader("access-control-allow-origin", "*");

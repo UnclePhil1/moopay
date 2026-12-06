@@ -23,3 +23,5 @@ contracts/*/target
 *.mp4
 *.gif
 *.webm
+moopit-house.json*
+moopit-members.json*

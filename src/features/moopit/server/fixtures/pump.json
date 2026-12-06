@@ -1,0 +1,232 @@
+{
+  "mode": "replay-pump",
+  "source": "fixture",
+  "capturedAt": "2026-12-03T21:54:55.214Z",
+  "pools": [
+    {
+      "poolAddress": "QVCymnis5qQJEJRZPgbEJnNKrQdNkhJtTFk7v1xqu9D",
+      "name": "OMNI / ZEC",
+      "symbol": "OMNI",
+      "tokenAddress": "5GDX5fJTQns4arM1J94wjxdA8KXFsV5qW46MLFpHpump",
+      "imageUrl": "https://coin-images.coingecko.com/coins/images/102179516/large/40wblw86v6avzdi07r8w1f3w50zm.?1792026227",
+      "dex": "pumpswap",
+      "priceUsd": 0.00017493685533895447,
+      "fdvUsd": 165859,
+      "liquidityUsd": 43032,
+      "ageMinutes": 89455,
+      "priceChange": {
+        "m5": 18.75,
+        "h1": -27.29,
+        "h24": 44.19
+      },
+      "volumeUsd": {
+        "m5": 6342,
+        "h1": 10743,
+        "h24": 51433
+      },
+      "volSpikeM5Pct": 608.4,
+      "volSpikeH1Pct": 401.3,
+      "txH1": {
+        "buys": 45,
+        "sells": 29,
+        "buyers": 34,
+        "sellers": 26
+      },
+      "txM5": {
+        "buys": 29,
+        "sells": 11
+      },
+      "buySellRatio": 1.55,
+      "risk": {
+        "top10HolderPct": 37.82,
+        "holderCount": 2015,
+        "gtScore": 51,
+        "mintAuthority": null,
+        "freezeAuthority": null,
+        "isHoneypot": "unknown",
+        "devHoldingPct": 0,
+        "categories": [
+          "Pump Fun"
+        ]
+      },
+      "topTraders": {
+        "traders": 20,
+        "netExitUsd": 172021,
+        "topRealizedPnlUsd": 55393
+      },
+      "flow": {
+        "tradesSeen": 120,
+        "smartMoneyCount": 3,
+        "smartWallets": [
+          "yNoVKf58ZTBqNAYT3j5qcdsyuMNmPfYetW5v6JXmj54o",
+          "mLidkuVKnRyjP2WPBg8Y4ErK9pGSSxY6BVScJy9uUxcJ",
+          "b8dLcukC7edhDQ7cn5d4gEYkbUrMWeWQLGsCmrG6dLaY"
+        ],
+        "isWashTraded": false,
+        "washPct": 0,
+        "washWallets": 0,
+        "netBuyers": [
+          {
+            "address": "MASi45ub7Qe4ZE36UT5G6cU4ud8Fhhe4deS4F3cw9KTA",
+            "netUsd": 1850
+          },
+          {
+            "address": "yNoVKf58ZTBqNAYT3j5qcdsyuMNmPfYetW5v6JXmj54o",
+            "netUsd": 960
+          },
+          {
+            "address": "b8dLcukC7edhDQ7cn5d4gEYkbUrMWeWQLGsCmrG6dLaY",
+            "netUsd": 420
+          }
+        ]
+      }
+    },
+    {
+      "poolAddress": "HcnmUwDt3bFLAQSyBbkaw7rN72KGH1pd6UnjxYjGiqjN",
+      "name": "QEPE / SOL",
+      "symbol": "QEPE",
+      "tokenAddress": "9D45aLoVt6eVoRq7119kKp28Msg7AQh8E7T7VRZJpump",
+      "imageUrl": "https://assets.geckoterminal.com/jitdv3z7kfgb97cqs2w488ijh6hb",
+      "dex": "pumpswap",
+      "priceUsd": 0.0016315827258747083,
+      "fdvUsd": 1623741,
+      "liquidityUsd": 92444,
+      "ageMinutes": 102,
+      "priceChange": {
+        "m5": 0.76,
+        "h1": 41.6,
+        "h24": 506.91
+      },
+      "volumeUsd": {
+        "m5": 6686,
+        "h1": 288808,
+        "h24": 1251797
+      },
+      "volSpikeM5Pct": -72.2,
+      "volSpikeH1Pct": 0,
+      "txH1": {
+        "buys": 15394,
+        "sells": 5098,
+        "buyers": 4129,
+        "sellers": 1126
+      },
+      "txM5": {
+        "buys": 1224,
+        "sells": 341
+      },
+      "buySellRatio": 3.02,
+      "risk": {
+        "top10HolderPct": 22.62,
+        "holderCount": 4703,
+        "gtScore": 47.4,
+        "mintAuthority": "no",
+        "freezeAuthority": "no",
+        "isHoneypot": "unknown",
+        "devHoldingPct": 0,
+        "categories": [
+          "Pump Fun",
+          "Pepe"
+        ]
+      },
+      "topTraders": {
+        "traders": 20,
+        "netExitUsd": 171205,
+        "topRealizedPnlUsd": 150013
+      },
+      "flow": {
+        "tradesSeen": 300,
+        "smartMoneyCount": 0,
+        "smartWallets": [],
+        "isWashTraded": true,
+        "washPct": 82,
+        "washWallets": 2,
+        "netBuyers": []
+      }
+    },
+    {
+      "poolAddress": "EApgwP9iFdU7tzGJgr8QsgH5P9ypsXDRu3YjCZSNeSeN",
+      "name": "BTC / SOL",
+      "symbol": "BTC",
+      "tokenAddress": "EebEWzd5FnbcTbWhqoq3tVfiXcvvkwbiAJoDNgwStsv4",
+      "imageUrl": null,
+      "dex": "pumpswap",
+      "priceUsd": 9.880417707611642e-05,
+      "fdvUsd": 101578,
+      "liquidityUsd": 0,
+      "ageMinutes": 85,
+      "priceChange": {
+        "m5": 0,
+        "h1": 38.49,
+        "h24": 214.33
+      },
+      "volumeUsd": {
+        "m5": 0,
+        "h1": 435364,
+        "h24": 966272
+      },
+      "volSpikeM5Pct": -100,
+      "volSpikeH1Pct": 0,
+      "txH1": {
+        "buys": 1708,
+        "sells": 1994,
+        "buyers": 459,
+        "sellers": 117
+      },
+      "txM5": {
+        "buys": 0,
+        "sells": 0
+      },
+      "buySellRatio": 0.86,
+      "risk": {
+        "top10HolderPct": 95.79,
+        "holderCount": 1806,
+        "gtScore": 45.6,
+        "mintAuthority": "no",
+        "freezeAuthority": "no",
+        "isHoneypot": "unknown",
+        "devHoldingPct": 12.81,
+        "categories": []
+      },
+      "topTraders": null,
+      "flow": null
+    }
+  ],
+  "categories": [
+    {
+      "id": "quantum-resistant",
+      "name": "Quantum-Resistant",
+      "marketCapChange24hPct": 19.68,
+      "volume24hUsd": 3743565663
+    },
+    {
+      "id": "asset-backed-tokens",
+      "name": "Crypto-Backed Tokens",
+      "marketCapChange24hPct": 17.75,
+      "volume24hUsd": 5237747789
+    },
+    {
+      "id": "zero-knowledge-zk",
+      "name": "Zero Knowledge (ZK)",
+      "marketCapChange24hPct": 16.74,
+      "volume24hUsd": 3461286823
+    },
+    {
+      "id": "vpn",
+      "name": "VPN",
+      "marketCapChange24hPct": 16.57,
+      "volume24hUsd": 11266483
+    },
+    {
+      "id": "name-service",
+      "name": "Name Service",
+      "marketCapChange24hPct": 12.05,
+      "volume24hUsd": 29396833
+    },
+    {
+      "id": "privacy-coins",
+      "name": "Privacy Coins",
+      "marketCapChange24hPct": 9.68,
+      "volume24hUsd": 2801023987
+    }
+  ]
+}

@@ -9,9 +9,10 @@
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
     "esModuleInterop": true,
+    "resolveJsonModule": true,
     "skipLibCheck": true,
     "sourceMap": true
   },
   "include": ["src/**/*.ts", "config/**/*.ts"],
-  "exclude": ["src/web"]
+  "exclude": ["src/web", "src/features/moopit/web"]
 }

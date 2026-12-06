@@ -1,0 +1,179 @@
+{
+  "mode": "replay-rug",
+  "source": "fixture",
+  "capturedAt": "2026-12-03T21:04:03.827Z",
+  "pools": [
+    {
+      "poolAddress": "B8RGsQenCWptBaUUHaySB4RhgRbKXvAEpiHtkgLs5iuf",
+      "name": "ClownFlare / SOL",
+      "symbol": "ClownFlare",
+      "tokenAddress": "Bh1birD71HGrmVtR2SBNxuB2T5X4HwWrWDSUdewmaCCZ",
+      "imageUrl": "https://assets.geckoterminal.com/av1kkybm2kavoozq3odqb3xo4vge",
+      "dex": "pumpswap",
+      "priceUsd": 5.063060514446186e-07,
+      "fdvUsd": 506,
+      "liquidityUsd": 0,
+      "ageMinutes": 31,
+      "priceChange": {
+        "m5": -99.63,
+        "h1": -98.96,
+        "h24": -98.96
+      },
+      "volumeUsd": {
+        "m5": 77730,
+        "h1": 1265235,
+        "h24": 1265235
+      },
+      "volSpikeM5Pct": -63.1,
+      "volSpikeH1Pct": 0,
+      "txH1": {
+        "buys": 10345,
+        "sells": 5355,
+        "buyers": 2176,
+        "sellers": 157
+      },
+      "buySellRatio": 1.93,
+      "risk": {
+        "top10HolderPct": null,
+        "holderCount": null,
+        "gtScore": 63.9,
+        "mintAuthority": "no",
+        "freezeAuthority": "no",
+        "isHoneypot": "unknown",
+        "devHoldingPct": 0
+      },
+      "topTraders": {
+        "traders": 20,
+        "netExitUsd": 13097,
+        "topRealizedPnlUsd": 13809
+      },
+      "flow": null
+    },
+    {
+      "poolAddress": "FgKtmFq59RANvk7LrxtaojbkpeipV5G7sKrqj6SkpyoE",
+      "name": "WRAPPED / SOL",
+      "symbol": "WRAPPED",
+      "tokenAddress": "2C4Dfv7c54PXTikCE8FyEJzpYy5HScvYv8M5cAEypump",
+      "imageUrl": "https://assets.geckoterminal.com/bkssyix3ipbmj99w0x1j2d9151ji",
+      "dex": "pump-fun",
+      "priceUsd": 1.6158852626802108e-09,
+      "fdvUsd": 3,
+      "liquidityUsd": 3,
+      "ageMinutes": 14,
+      "priceChange": {
+        "m5": -7.28,
+        "h1": -99.91,
+        "h24": -99.91
+      },
+      "volumeUsd": {
+        "m5": 0,
+        "h1": 996,
+        "h24": 996
+      },
+      "volSpikeM5Pct": -99.9,
+      "volSpikeH1Pct": 0,
+      "txH1": {
+        "buys": 129,
+        "sells": 113,
+        "buyers": 35,
+        "sellers": 24
+      },
+      "buySellRatio": 1.14,
+      "risk": {
+        "top10HolderPct": null,
+        "holderCount": null,
+        "gtScore": 19.7,
+        "mintAuthority": "no",
+        "freezeAuthority": "no",
+        "isHoneypot": "unknown",
+        "devHoldingPct": 0.35
+      },
+      "topTraders": {
+        "traders": 20,
+        "netExitUsd": 138,
+        "topRealizedPnlUsd": 114
+      },
+      "flow": null
+    },
+    {
+      "poolAddress": "D3bhLduSNxjo2XFqM9nU5wN1yyCZSZv6aRSZdV1Xootf",
+      "name": "PRAY / SOL",
+      "symbol": "PRAY",
+      "tokenAddress": "6zrKV2FEsAyhJ6fJCqvCU2zooomQ2o5PPURPzrDepump",
+      "imageUrl": "https://assets.geckoterminal.com/1fckoxi7qu2vl70qtxpp2hdmb78t",
+      "dex": "pump-fun",
+      "priceUsd": 3.621051439154884e-09,
+      "fdvUsd": 7,
+      "liquidityUsd": 6,
+      "ageMinutes": 14,
+      "priceChange": {
+        "m5": 0,
+        "h1": -99.81,
+        "h24": -99.81
+      },
+      "volumeUsd": {
+        "m5": 0,
+        "h1": 657,
+        "h24": 657
+      },
+      "volSpikeM5Pct": -100,
+      "volSpikeH1Pct": 0,
+      "txH1": {
+        "buys": 125,
+        "sells": 83,
+        "buyers": 24,
+        "sellers": 22
+      },
+      "buySellRatio": 1.51,
+      "risk": {
+        "top10HolderPct": null,
+        "holderCount": null,
+        "gtScore": 20.8,
+        "mintAuthority": "no",
+        "freezeAuthority": "no",
+        "isHoneypot": "unknown",
+        "devHoldingPct": 0.12
+      },
+      "topTraders": null,
+      "flow": null
+    }
+  ],
+  "categories": [
+    {
+      "id": "quantum-resistant",
+      "name": "Quantum-Resistant",
+      "marketCapChange24hPct": 17.07,
+      "volume24hUsd": 3644582689
+    },
+    {
+      "id": "asset-backed-tokens",
+      "name": "Crypto-Backed Tokens",
+      "marketCapChange24hPct": 16.66,
+      "volume24hUsd": 4989514726
+    },
+    {
+      "id": "zero-knowledge-zk",
+      "name": "Zero Knowledge (ZK)",
+      "marketCapChange24hPct": 14.02,
+      "volume24hUsd": 3366556185
+    },
+    {
+      "id": "vpn",
+      "name": "VPN",
+      "marketCapChange24hPct": 11.2,
+      "volume24hUsd": 10200584
+    },
+    {
+      "id": "privacy-coins",
+      "name": "Privacy Coins",
+      "marketCapChange24hPct": 8.3,
+      "volume24hUsd": 2706542666
+    },
+    {
+      "id": "name-service",
+      "name": "Name Service",
+      "marketCapChange24hPct": 7.25,
+      "volume24hUsd": 27706615
+    }
+  ]
+}
