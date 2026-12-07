@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { think } from "../../src/features/moopit/server/brain.js";
 import { fetchSolanaPitSnapshot } from "../../src/features/moopit/server/coingecko.js";
 import { HouseAgent, type HouseDeps } from "../../src/features/moopit/server/house.js";
-import { fmtX, pctToX, sanitizeSetup, xToPct } from "../../src/features/moopit/shared/strategy.js";
+import { DEFAULT_SETUP, fmtX, pctToX, sanitizeSetup, xToPct } from "../../src/features/moopit/shared/strategy.js";
 import type { FloorPulse } from "../../src/features/moopit/server/brain.js";
 
 const quote = (out: string, impact = "0.001") => ({ inputMint: "", outputMint: "", inAmount: "0", outAmount: out, otherAmountThreshold: "0", slippageBps: 300, priceImpactPct: impact });
@@ -81,27 +81,23 @@ test("MooPit house: take profit sells at a real sell quote and starts the cooldo
   assert.ok(agent.state.ledger.some((l) => l.kind === "sell" && l.reason === "TP"));
 });
 
-test("MooPit house: a dip triggers a rebuy and re-averages the entry; a crash after the rebuys exit on the stop loss", async () => {
+test("MooPit house: a dip triggers a rebuy and re-averages the entry; the stop loss then closes it", async () => {
   const { agent, setPrices } = rig();
   await agent.scan();
+  agent.setSetup({ ...DEFAULT_SETUP, dcaEnabled: true }); // dip rebuys are off by default now
   const p = agent.state.positions[0]!;
   const px = p.avgEntryPriceUsd;
-  setPrices({ [p.tokenAddress]: px * 0.78 }); // below the 20% DCA trigger
+  setPrices({ [p.tokenAddress]: px * 0.88 }); // past the 9% trigger (half of the 18% stop loss)
   await agent.tick();
   const after = agent.state.positions[0]!;
   assert.equal(after.rebuyCount, 1);
-  assert.ok(after.avgEntryPriceUsd < px && after.avgEntryPriceUsd > px * 0.78);
-  // use up the remaining rebuys, then a deeper fall closes it
-  for (let i = 0; i < 4; i++) {
-    const cur = agent.state.positions[0];
-    if (!cur) break;
-    setPrices({ [cur.tokenAddress]: cur.lastEntryPriceUsd * 0.7 });
-    await agent.tick();
-  }
-  setPrices({ [p.tokenAddress]: px * 0.2 });
+  assert.ok(after.avgEntryPriceUsd < px && after.avgEntryPriceUsd > px * 0.88);
+  setPrices({ [p.tokenAddress]: px * 0.6 });
+  await agent.tick(); // a print that far below is held back until the next tick agrees
   await agent.tick();
   assert.equal(agent.state.positions.length, 0);
   assert.equal(agent.state.closed[0]?.reason, "SL");
+  assert.equal(agent.state.closed[0]?.rebuys, 1);
 });
 
 test("MooPit house: the vault, positions and ledger survive a restart", async () => {

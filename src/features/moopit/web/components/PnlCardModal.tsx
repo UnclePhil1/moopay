@@ -24,10 +24,10 @@ const EXIT_BADGE: Record<CloseReason, string> = {
 };
 
 const fmtMc = (v: number | undefined) =>
-  !v || !Number.isFinite(v) ? "—" : v >= 1e9 ? `$${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : `$${v.toFixed(0)}`;
+  !v || !Number.isFinite(v) ? "n/a" : v >= 1e9 ? `$${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : `$${v.toFixed(0)}`;
 
 function fmtHold(ms: number | undefined): string {
-  if (!ms || ms < 0) return "—";
+  if (!ms || ms < 0) return "n/a";
   const m = Math.round(ms / 60_000);
   if (m < 1) return "<1m";
   if (m < 60) return `${m}m`;
@@ -192,6 +192,9 @@ export default function PnlCardModal({ trade, onClose }: { trade: ClosedTrade; o
   const ref = useRef<HTMLCanvasElement>(null);
   const [solUsd, setSolUsd] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  // older trades predate entry/exit price and market cap: fill them from CoinGecko's price history at the open and close
+  const [markers, setMarkers] = useState<Partial<ClosedTrade> | null>(null);
+  const shown = useMemo<ClosedTrade>(() => (markers ? { ...trade, ...Object.fromEntries(Object.entries(markers).filter(([k]) => trade[k as keyof ClosedTrade] == null)) } : trade), [trade, markers]);
 
   // SOL price now, to put a rough dollar figure beside the SOL result; the card works without it
   useEffect(() => {
@@ -203,7 +206,19 @@ export default function PnlCardModal({ trade, onClose }: { trade: ClosedTrade; o
     return () => { live = false; };
   }, []);
 
-  useEffect(() => { if (ref.current) drawCard(ref.current, trade, solUsd); }, [trade, solUsd]);
+  useEffect(() => {
+    if (trade.entryFdvUsd || !trade.openedAt) return;
+    let live = true;
+    fetch(moopitApi(`trademarkers?token=${trade.tokenAddress}&opened=${trade.openedAt}&closed=${trade.closedAt}`), { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((m: { entryPriceUsd: number | null; exitPriceUsd: number | null; entryFdvUsd: number | null } | null) => {
+        if (live && m) setMarkers({ ...(m.entryPriceUsd ? { entryPriceUsd: m.entryPriceUsd } : {}), ...(m.exitPriceUsd ? { exitPriceUsd: m.exitPriceUsd } : {}), ...(m.entryFdvUsd ? { entryFdvUsd: m.entryFdvUsd } : {}) });
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [trade]);
+
+  useEffect(() => { if (ref.current) drawCard(ref.current, shown, solUsd); }, [shown, solUsd]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();

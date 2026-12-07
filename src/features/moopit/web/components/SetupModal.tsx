@@ -223,14 +223,21 @@ export default function SetupModal({
             </Row>
           </Section>
 
-          <Section n={2} title="Dip Rebuy (DCA)" hint="stop loss waits until every rebuy is done">
+          <Section n={2} title="Dip Rebuy (DCA)" hint="the stop loss always closes the trade; rebuys come before it">
             <Row label="DCA">
               <Toggle value={d.dcaEnabled} options={[{ v: true, label: "ON" }, { v: false, label: "OFF" }]} onChange={(v) => up("dcaEnabled", v)} />
             </Row>
             {d.dcaEnabled && (
               <>
                 <Row label="TRIGGER DROP">
-                  <Pick value={d.dcaTriggerDropPct} presets={[15, 20, 25]} fmt={(v) => `-${v}%`} unit="% drop" onChange={(v) => up("dcaTriggerDropPct", v)} />
+                  {[0.25, 0.5].map((f) => {
+                    const v = Math.round(d.stopLossPct * f * 100) / 100;
+                    return (
+                      <button key={f} type="button" onClick={() => up("dcaTriggerDropPct", v)} className={`${chip} ${Math.abs(Math.min(d.dcaTriggerDropPct, d.stopLossPct / 2) - v) < 0.01 ? on : off}`}>
+                        {f === 0.25 ? "¼" : "½"} of stop loss · -{v}%
+                      </button>
+                    );
+                  })}
                 </Row>
                 <Row label="REBUY BY">
                   <Toggle value={d.dcaRebuySizeType} options={[{ v: "PERCENT", label: "% OF CAPITAL" }, { v: "SOL", label: "FIXED SOL" }]} onChange={(v) => sizeType("dcaRebuySizeType", "dcaRebuySizeValue", v)} />

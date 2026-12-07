@@ -14,6 +14,7 @@ import { MAX_PRICE_IMPACT_PCT, LAMPORTS_PER_SOL, SELL_ALL_SLIPPAGE_BPS, priceImp
 import {
   DEFAULT_SETUP,
   PAPER_START_SOL,
+  acceptPrice,
   exitFor,
   fmtX,
   dcaPending,
@@ -67,6 +68,8 @@ export interface HouseState {
   positions: Position[];
   closed: ClosedTrade[];
   ledger: LedgerEntry[];
+  /** 2 = DCA off by default, crash-aware rebuys, loss cooldown. Older saved agents are moved to 2 once, with DCA switched off. */
+  strategyRev?: number;
   equity: EquityPoint[];
   checked: number;
   rejected: number;
@@ -104,6 +107,8 @@ const ENDPOINTS = [
   "/onchain/networks/solana/tokens/{mint}/ohlcv/minute?aggregate=5",
 ];
 
+/** How long a token that hit its stop loss is kept off the buy list. */
+const SL_COOLDOWN_MS = 6 * 3_600_000;
 const LEDGER_CAP = 500, CLOSED_CAP = 200, EQUITY_CAP = 1500;
 const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
 const symKey = (s: string) => `sym:${s.toUpperCase()}`;
@@ -122,6 +127,8 @@ export class HouseAgent {
   private timers: NodeJS.Timeout[] = [];
   private busy = false;
   private seq = 0;
+  /** A suspiciously low price waiting for the next tick to agree (per token). */
+  private pendingPx = new Map<string, number>();
 
   constructor(
     private deps: HouseDeps,
@@ -134,6 +141,10 @@ export class HouseAgent {
     private onSave?: () => void,
   ) {
     this.state = initial ?? this.load() ?? freshState(deps.now());
+    if ((this.state.strategyRev ?? 1) < 2) {
+      if (this.state.setup) this.state.setup = { ...this.state.setup, dcaEnabled: false };
+      this.state.strategyRev = 2;
+    }
   }
 
   get setup(): PitSetupConfig { return sanitizeSetup(this.state.setup ?? this.baseSetup); }
@@ -306,7 +317,9 @@ export class HouseAgent {
       s.positions = s.positions.filter((x) => x.id !== p.id);
       s.closed = [closed, ...s.closed].slice(0, CLOSED_CAP);
       const now = this.deps.now();
-      s.cooldowns = { ...this.activeCooldowns(), [p.tokenAddress]: now, [symKey(p.symbol)]: now };
+      // a stopped-out token stays blocked for hours, not the usual cooldown: the same name was bought and stopped out repeatedly
+      const at = reason === "SL" ? now + Math.max(0, SL_COOLDOWN_MS - this.setup.tokenCooldownMinutes * 60_000) : now;
+      s.cooldowns = { ...this.activeCooldowns(), [p.tokenAddress]: at, [symKey(p.symbol)]: at };
       this.log({ kind: "sell", symbol: p.symbol, tokenAddress: p.tokenAddress, sol: received, pnlPct: closed.pnlPct, reason, text: `Sold ${p.symbol} (${reason}) for ${received.toFixed(4)} SOL, ${closed.pnlPct >= 0 ? "+" : ""}${closed.pnlPct.toFixed(1)}%` });
     } catch (e) {
       // no route usually means the liquidity is gone: keep the position and try again next tick
@@ -327,6 +340,9 @@ export class HouseAgent {
         s.positions = s.positions.map((p) => {
           const px = prices[p.tokenAddress];
           if (!(px && px > 0)) return p;
+          const chk = acceptPrice(p.lastPriceUsd, px, this.pendingPx.get(p.tokenAddress));
+          if (chk.pending) this.pendingPx.set(p.tokenAddress, chk.pending); else this.pendingPx.delete(p.tokenAddress);
+          if (!chk.accept) { prices[p.tokenAddress] = 0; return p; }
           const next = { ...p, lastPriceUsd: px, highestPriceUsd: Math.max(p.highestPriceUsd, px) };
           return { ...next, breakEvenLocked: next.breakEvenLocked || pnlPct(next) >= this.setup.breakEvenTriggerPct };
         });
@@ -335,8 +351,9 @@ export class HouseAgent {
           const exit = exitFor(p, this.setup, !s.paused);
           if (exit) { await this.sell(p, exit); continue; }
           if (!dcaPending(p, this.setup, !s.paused) || p.breakEvenLocked) continue;
-          const drop = p.lastEntryPriceUsd > 0 ? ((p.lastEntryPriceUsd - p.lastPriceUsd) / p.lastEntryPriceUsd) * 100 : 0;
-          if (drop >= this.setup.dcaTriggerDropPct) await this.rebuy(p, drop);
+          // measured from the average entry, the same basis as the stop loss; the trigger is at most half the stop loss
+          const drop = -pnlPct(p);
+          if (drop >= this.setup.dcaTriggerDropPct && drop < this.setup.stopLossPct) await this.rebuy(p, drop);
         }
       }
       if (s.sessionEndsAt && this.deps.now() >= s.sessionEndsAt) { s.sessionEndsAt = undefined; s.paused = true; this.log({ kind: "refused", symbol: "", tokenAddress: "", text: "Session timer finished: auto-trade is off, open positions are still managed" }); }
@@ -391,9 +408,19 @@ export class HouseAgent {
 
   stop(): void { this.timers.forEach(clearInterval); this.timers = []; }
 
+  /** Closed trades from before openedAt was recorded: the hold started at the latest buy of that token before the close. */
+  private withOpenedAt(): ClosedTrade[] {
+    const L = this.state.ledger;
+    return this.state.closed.map((c) => {
+      if (c.openedAt) return c;
+      const buy = L.filter((l) => l.kind === "buy" && l.tokenAddress === c.tokenAddress && l.at <= c.closedAt).sort((a, b) => b.at - a.at)[0];
+      return buy ? { ...c, openedAt: buy.at } : c;
+    });
+  }
+
   snapshot(): HouseSnapshot {
     return {
-      state: this.state, setup: this.setup, running: this.timers.length > 0, equitySol: this.equitySol(), lastPulse: this.lastPulse,
+      state: { ...this.state, closed: this.withOpenedAt() }, setup: this.setup, running: this.timers.length > 0, equitySol: this.equitySol(), lastPulse: this.lastPulse,
       lastScanAt: this.lastScanAt, lastTickAt: this.lastTickAt, lastError: this.lastError, scanMs: this.scanMs, tickMs: this.tickMs,
     };
   }

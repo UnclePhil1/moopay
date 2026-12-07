@@ -399,6 +399,46 @@ export async function fetchChart(tokenAddress: string): Promise<Candle[]> {
   return bars;
 }
 
+export interface TradeMarkers {
+  entryPriceUsd: number | null;
+  exitPriceUsd: number | null;
+  entryFdvUsd: number | null;
+  exitFdvUsd: number | null;
+}
+
+const markerCache = new Map<string, { at: number; m: TradeMarkers }>();
+
+/**
+ * Price and fully diluted value of a token at two moments, for share cards of trades that predate those fields.
+ * Price comes from the 5-minute candle at each time; value = today's FDV scaled by (price then / price now), which holds
+ * while supply is unchanged. Any piece CoinGecko cannot give is null.
+ */
+export async function fetchTradeMarkers(token: string, openedAt: number, closedAt: number): Promise<TradeMarkers> {
+  const key = `${token}:${Math.floor(openedAt / 300_000)}:${Math.floor(closedAt / 300_000)}`;
+  const hit = markerCache.get(key);
+  if (hit && Date.now() - hit.at < 600_000) return hit.m;
+  const at = async (ms: number): Promise<number | null> => {
+    try {
+      const raw = await cg<{ data: { attributes: { ohlcv_list: unknown } } }>(
+        `/onchain/networks/${NETWORK}/tokens/${token}/ohlcv/minute?aggregate=5&limit=1&before_timestamp=${Math.floor(ms / 1000) + 300}`,
+      );
+      const c = cleanCandles(raw.data?.attributes?.ohlcv_list)[0];
+      return c && c[4] > 0 ? c[4] : null;
+    } catch { return null; }
+  };
+  const [now, entry, exit] = await Promise.all([
+    cg<{ data: { attributes: { price_usd: Num; fdv_usd: Num } } }>(`/onchain/networks/${NETWORK}/tokens/${token}`).catch(() => null),
+    at(openedAt),
+    at(closedAt),
+  ]);
+  const px = n(now?.data?.attributes?.price_usd), fdv = n(now?.data?.attributes?.fdv_usd);
+  const scale = (p: number | null) => (p && px > 0 && fdv > 0 ? Math.round(fdv * (p / px)) : null);
+  const m: TradeMarkers = { entryPriceUsd: entry, exitPriceUsd: exit, entryFdvUsd: scale(entry), exitFdvUsd: scale(exit) };
+  if (markerCache.size >= 200) markerCache.delete(markerCache.keys().next().value as string);
+  markerCache.set(key, { at: Date.now(), m });
+  return m;
+}
+
 async function buildLiveSnapshot(): Promise<MarketSnapshot> {
   const [trendingR, freshR, categories, screened] = await Promise.all([
     cg<RawPoolList>(`/onchain/networks/${NETWORK}/trending_pools?include=base_token&duration=5m`).then((v) => ({ v }), (e: Error) => ({ e })),

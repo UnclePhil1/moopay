@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { clientIp, rateLimiter } from "../../../server/middleware/security.js";
 import { think, type BrainContext, type FloorPulse } from "./brain.js";
-import { fetchChart, fetchSolanaPitSnapshot, fetchTokenPrices, type PitMode } from "./coingecko.js";
+import { fetchChart, fetchTradeMarkers, fetchSolanaPitSnapshot, fetchTokenPrices, type PitMode } from "./coingecko.js";
 import { SAMPLE_WHALES } from "./fallbackFixtures.js";
 import type { PitSetupConfig } from "../shared/strategy.js";
 import { getHouse, getMembers, memberOf } from "./autopilot.js";
@@ -171,6 +171,14 @@ async function chart(res: ServerResponse, q: URLSearchParams): Promise<true> {
   catch { return send(res, 200, { token, bars: [] }); }
 }
 
+/** Price and market cap at a trade's open and close, for share cards of older trades. */
+async function tradeMarkers(res: ServerResponse, q: URLSearchParams): Promise<true> {
+  const token = q.get("token");
+  const opened = Number(q.get("opened")), closed = Number(q.get("closed"));
+  if (!isSolanaAddress(token) || !(opened > 1e12) || !(closed >= opened) || closed > Date.now() + 60_000) return send(res, 400, { error: "Invalid trade" });
+  return send(res, 200, await fetchTradeMarkers(token, opened, closed));
+}
+
 /** Returns true when it answered. */
 export async function handleMoopit(req: IncomingMessage, res: ServerResponse, url: URL, origin: string): Promise<boolean> {
   const path = url.pathname;
@@ -193,6 +201,7 @@ export async function handleMoopit(req: IncomingMessage, res: ServerResponse, ur
   if (route === "pulse") return pulse(res, q);
   if (route === "prices") return prices(res, q);
   if (route === "chart") return chart(res, q);
+  if (route === "trademarkers") return tradeMarkers(res, q);
   if (route === "house" || route === "ledger") {
     const h = getHouse();
     if (!h) return send(res, 503, { error: "autopilot is off" });

@@ -398,7 +398,7 @@ function PositionsDrawer({ vault, onClose, onShare }: { vault: VaultState; onClo
                     {c.pnlPct.toFixed(1)}%
                   </span>
                   <button type="button" onClick={() => onShare(c)} className="rounded-full border border-cyan-300/30 bg-white/[0.04] px-2 py-0.5 text-[9px] font-bold tracking-wider text-cyan-200 hover:bg-white/10" aria-label={`Share PnL card for ${c.symbol}`}>
-                    📸 SHARE PNL
+                    SHARE PNL
                   </button>
                 </li>
               ))}

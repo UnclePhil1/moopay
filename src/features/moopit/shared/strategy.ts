@@ -76,8 +76,10 @@ export const DEFAULT_SETUP: PitSetupConfig = {
   stopLossPct: 18,
   breakEvenTriggerPct: 20,
   trailingStopDropPct: 12,
-  dcaEnabled: true,
-  dcaTriggerDropPct: 20,
+  // off by default: in the first day of paper trading every stop-loss exit had averaged down three times, and the trades
+  // that never averaged down made money. Averaging into a falling memecoin adds to the loser.
+  dcaEnabled: false,
+  dcaTriggerDropPct: 9, // half of the 18% stop loss
   dcaRebuySizeType: "PERCENT",
   dcaRebuySizeValue: 3,
   maxRebuysPerToken: 3,
@@ -114,7 +116,8 @@ export function sanitizeSetup(c: Partial<PitSetupConfig>): PitSetupConfig {
     breakEvenTriggerPct: r2(clampNum(c.breakEvenTriggerPct, BE_LOCK_PCT + 1, 500, D.breakEvenTriggerPct)),
     trailingStopDropPct: r2(clampNum(c.trailingStopDropPct, 1, 90, D.trailingStopDropPct)),
     dcaEnabled: c.dcaEnabled ?? D.dcaEnabled,
-    dcaTriggerDropPct: r2(clampNum(c.dcaTriggerDropPct, 1, 90, D.dcaTriggerDropPct)),
+    // a rebuy may only happen on the way to the stop loss: never deeper than half of it
+    dcaTriggerDropPct: r2(Math.min(clampNum(c.dcaTriggerDropPct, 0.5, 90, D.dcaTriggerDropPct), r2(clampNum(Math.abs(Number(c.stopLossPct)), 1, 90, D.stopLossPct) / 2))),
     dcaRebuySizeType,
     dcaRebuySizeValue: size(dcaRebuySizeType, c.dcaRebuySizeValue, dcaRebuySizeType === "SOL" ? 0.1 : D.dcaRebuySizeValue),
     maxRebuysPerToken: Math.round(clampNum(c.maxRebuysPerToken, 1, 3, D.maxRebuysPerToken)),
@@ -206,9 +209,21 @@ export const pnlPct = (p: Position) => (p.avgEntryPriceUsd > 0 ? (p.lastPriceUsd
 export const peakPnlPct = (p: Position) => (p.avgEntryPriceUsd > 0 ? (p.highestPriceUsd / p.avgEntryPriceUsd - 1) * 100 : 0);
 export const trailActive = (p: Position, cfg: PitSetupConfig) => peakPnlPct(p) >= cfg.breakEvenTriggerPct;
 
-/** DCA still owed on this position: the stop loss waits until it is not. `trading` is false while the agent is not allowed to buy. */
+/** Whether this position can still rebuy (display only: the stop loss never waits for it). `trading` is false while the agent is not allowed to buy. */
 export const dcaPending = (p: Position, cfg: PitSetupConfig, trading: boolean) =>
   cfg.dcaEnabled && !p.dcaExhausted && p.rebuyCount < cfg.maxRebuysPerToken && trading;
+
+
+/**
+ * Price-tick sanity. A tick more than 50% below the last accepted price is held back until the next tick agrees with it
+ * (within 25%); one bad print from the price feed must not trigger a rebuy or a stop. Pure.
+ */
+export function acceptPrice(prev: number, px: number, pending: number | undefined): { accept: boolean; pending: number | undefined } {
+  if (!(px > 0) || !Number.isFinite(px)) return { accept: false, pending };
+  if (!(prev > 0) || px >= prev * 0.5) return { accept: true, pending: undefined };
+  if (pending && Math.abs(px - pending) / pending <= 0.25) return { accept: true, pending: undefined };
+  return { accept: false, pending: px };
+}
 
 /** Exit decision for one marked position, or null to hold. */
 export function exitFor(p: Position, cfg: PitSetupConfig, trading: boolean): CloseReason | null {
@@ -218,6 +233,7 @@ export function exitFor(p: Position, cfg: PitSetupConfig, trading: boolean): Clo
     if (pnl <= BE_LOCK_PCT) return "BE";
     if (p.lastPriceUsd <= p.highestPriceUsd * (1 - cfg.trailingStopDropPct / 100)) return "TRAIL";
   }
-  if (pnl <= -cfg.stopLossPct && !dcaPending(p, cfg, trading)) return "SL";
+  // the stop loss always closes the trade: rebuys happen before it (at most half way down), never after it
+  if (pnl <= -cfg.stopLossPct) return "SL";
   return null;
 }
