@@ -2,9 +2,15 @@
  * Strategy rules shared by the browser sandbox and the server's house agent: setup, position types and the exit decision.
  * Pure: no storage, no network, no clock, so both sides decide the same way and tests can pin it.
  */
-import type { AgentId } from "./personas.js";
+import type { AgentId, SizeTier } from "./personas.js";
 
 export const PAPER_START_SOL = 10;
+/** Scout probe: Ironclad lets a mixed-signal pump in at 30% of the normal buy size, with a tighter stop loss and no rebuys. */
+export const SCOUT_SIZE_FRACTION = 0.3;
+export const SCOUT_STOP_LOSS_PCT = 12;
+/** Size of an entry: the normal size, or the scout share of it. */
+export const sizeForTier = (normal: number, tier: SizeTier | undefined): number =>
+  tier === "SCOUT" ? Math.round(normal * SCOUT_SIZE_FRACTION * 1e4) / 1e4 : normal;
 /** Where the stop moves once break-even locks: exit at +2% instead of riding to the stop loss. */
 export const BE_LOCK_PCT = 2;
 
@@ -36,6 +42,9 @@ export interface PitSetupConfig {
   trackedWhales: TrackedWhale[];
   /** On by default once a wallet is tracked. */
   whaleMirrorEnabled: boolean;
+  // 6. Ironclad scout probes
+  /** Let Ironclad take a 30% scout entry on a risky-but-not-rug pump instead of skipping it. */
+  allowScoutProbes: boolean;
 }
 
 export interface TrackedWhale {
@@ -87,6 +96,7 @@ export const DEFAULT_SETUP: PitSetupConfig = {
   tokenCooldownMinutes: 30,
   trackedWhales: [],
   whaleMirrorEnabled: true,
+  allowScoutProbes: true,
 };
 
 const clampNum = (v: unknown, lo: number, hi: number, fallback: number) => {
@@ -125,6 +135,7 @@ export function sanitizeSetup(c: Partial<PitSetupConfig>): PitSetupConfig {
     tokenCooldownMinutes: Math.round(clampNum(c.tokenCooldownMinutes, 0, 24 * 60, D.tokenCooldownMinutes)),
     trackedWhales: sanitizeWhales(c.trackedWhales),
     whaleMirrorEnabled: c.whaleMirrorEnabled ?? D.whaleMirrorEnabled,
+    allowScoutProbes: c.allowScoutProbes ?? D.allowScoutProbes,
   };
 }
 
@@ -166,6 +177,10 @@ export interface Position {
   entryFdvUsd?: number;
   /** The trader whose call opened it (the Bell executes). */
   leadAgent?: AgentId;
+  /** SCOUT = a 30% probe: tighter stop loss, never rebought. Absent = a full entry. */
+  sizeTier?: SizeTier;
+  /** The headline that triggered a news-driven entry. */
+  newsHeadline?: string;
   txSig?: string;
 }
 /** Name used in the strategy spec. */
@@ -190,6 +205,8 @@ export interface ClosedTrade {
   exitPriceUsd?: number;
   entryFdvUsd?: number;
   leadAgent?: AgentId;
+  sizeTier?: SizeTier;
+  newsHeadline?: string;
 }
 
 export interface RebuyFill {
@@ -209,9 +226,12 @@ export const pnlPct = (p: Position) => (p.avgEntryPriceUsd > 0 ? (p.lastPriceUsd
 export const peakPnlPct = (p: Position) => (p.avgEntryPriceUsd > 0 ? (p.highestPriceUsd / p.avgEntryPriceUsd - 1) * 100 : 0);
 export const trailActive = (p: Position, cfg: PitSetupConfig) => peakPnlPct(p) >= cfg.breakEvenTriggerPct;
 
-/** Whether this position can still rebuy (display only: the stop loss never waits for it). `trading` is false while the agent is not allowed to buy. */
+/** A scout probe stops out sooner than a full entry. */
+export const stopLossFor = (p: Position, cfg: PitSetupConfig): number => (p.sizeTier === "SCOUT" ? Math.min(cfg.stopLossPct, SCOUT_STOP_LOSS_PCT) : cfg.stopLossPct);
+
+/** Whether this position can still rebuy (display only: the stop loss never waits for it). `trading` is false while the agent is not allowed to buy. Scouts are never averaged into. */
 export const dcaPending = (p: Position, cfg: PitSetupConfig, trading: boolean) =>
-  cfg.dcaEnabled && !p.dcaExhausted && p.rebuyCount < cfg.maxRebuysPerToken && trading;
+  cfg.dcaEnabled && p.sizeTier !== "SCOUT" && !p.dcaExhausted && p.rebuyCount < cfg.maxRebuysPerToken && trading;
 
 
 /**
@@ -234,6 +254,6 @@ export function exitFor(p: Position, cfg: PitSetupConfig, trading: boolean): Clo
     if (p.lastPriceUsd <= p.highestPriceUsd * (1 - cfg.trailingStopDropPct / 100)) return "TRAIL";
   }
   // the stop loss always closes the trade: rebuys happen before it (at most half way down), never after it
-  if (pnl <= -cfg.stopLossPct) return "SL";
+  if (pnl <= -stopLossFor(p, cfg)) return "SL";
   return null;
 }

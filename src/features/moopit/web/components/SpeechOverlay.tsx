@@ -10,6 +10,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AGENT_CONFIG, type Decision, type FloorEvent } from "../../shared/personas";
 import type { PitCanvasHandle } from "./PitCanvas";
+import TierChips, { isTierBadge } from "./TierChips";
 
 export interface ActiveCall {
   key: string;
@@ -77,7 +78,8 @@ function Bubble({ call, pitRef }: { call: ActiveCall; pitRef: RefObject<PitCanva
         <div className={`rounded-2xl border bg-slate-900/90 px-4 py-3 shadow-[0_10px_40px_rgba(0,0,0,0.5)] backdrop-blur-md ${style.border}`}>
           <div className="mb-1 flex items-center gap-2 font-mono text-[10px] font-bold tracking-widest">
             <span style={{ color: persona.css }}>{persona.name.toUpperCase()}</span>
-            {event.badge && <span className="rounded border border-cyan-300/40 bg-cyan-300/10 px-1.5 py-0.5 text-cyan-200">{event.badge}</span>}
+            {event.badge && !isTierBadge(event.badge) && <span className="rounded border border-cyan-300/40 bg-cyan-300/10 px-1.5 py-0.5 text-cyan-200">{event.badge}</span>}
+            <TierChips tier={event.decision === "EXECUTE_BUY" ? event.sizeTier : undefined} news={event.tags?.includes("NEWS_CATALYST")} />
             {event.tags?.includes("SMART_MONEY_BACKED") && <span className="rounded border border-amber-300/40 bg-amber-300/10 px-1.5 py-0.5 text-amber-200">SMART MONEY</span>}
             <span className={`ml-auto rounded px-1.5 py-0.5 ${style.chip}`}>{style.label}</span>
           </div>
@@ -135,6 +137,7 @@ export default function SpeechOverlay({
                   <span style={{ color: AGENT_CONFIG[current.speakerAgentId].css }}>{AGENT_CONFIG[current.speakerAgentId].name.toUpperCase()}</span>
                   <span className={style.text}>{style.label}</span>
                   <span className="text-slate-500 tabular-nums">conf {current.confidence}</span>
+                  <TierChips tier={current.decision === "EXECUTE_BUY" ? current.sizeTier : undefined} news={current.tags?.includes("NEWS_CATALYST")} className="hidden sm:inline" />
                 </div>
                 <p className="truncate text-sm text-slate-200">
                   <Emph text={current.headline} symbol={current.tokenSymbol} cls={style.text} />

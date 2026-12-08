@@ -141,6 +141,28 @@ export function drawCard(canvas: HTMLCanvasElement, t: ClosedTrade, solUsd: numb
     c.textAlign = "left";
   }
 
+  // sizing and catalyst pills under the brand
+  {
+    const pills: [string, string][] = [];
+    if (t.sizeTier === "SCOUT") pills.push(["SCOUT PROBE (30%)", "#FBBF24"]);
+    else if (t.sizeTier === "FULL") pills.push(["FULL CONVICTION (100%)", "#34D399"]);
+    if (t.newsHeadline) pills.push(["NEWS CATALYST", "#38BDF8"]);
+    let px = 64;
+    c.font = `700 15px ${MONO}`;
+    for (const [label, color] of pills) {
+      const w = c.measureText(label).width + 32;
+      c.fillStyle = "rgba(255,255,255,0.06)";
+      roundRect(c, px, 150, w, 34, 17);
+      c.fill();
+      c.strokeStyle = color;
+      c.lineWidth = 1.5;
+      c.stroke();
+      c.fillStyle = color;
+      c.fillText(label, px + 16, 172);
+      px += w + 12;
+    }
+  }
+
   // token
   c.fillStyle = "#E2E8F0";
   c.font = `700 44px ${SANS}`;

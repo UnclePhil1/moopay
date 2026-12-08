@@ -16,7 +16,7 @@ function rig() {
     sellQuote: async (_m, atomic) => quote(String(Math.round(Number(atomic) * 0.0002))),
     now: () => t,
   };
-  const agent = new HouseAgent(deps, undefined);
+  const agent = new HouseAgent(deps, undefined, { ...DEFAULT_SETUP, allowScoutProbes: false }); // these rules are about full-size entries
   return { agent, setPrices: (p: Record<string, number>) => (prices = p), advance: (ms: number) => (t += ms) };
 }
 const pos = (over: Partial<Position> = {}): Position => ({
@@ -47,7 +47,7 @@ test("a rebuy trigger can never be deeper than half of the stop loss", () => {
 test("rebuys happen half way to the stop loss and never at or past it", async () => {
   const { agent, setPrices, advance } = rig();
   await agent.scan();
-  agent.setSetup({ ...DEFAULT_SETUP, dcaEnabled: true }); // stop loss 18%, rebuy trigger 9%
+  agent.setSetup({ ...DEFAULT_SETUP, dcaEnabled: true, allowScoutProbes: false }); // stop loss 18%, rebuy trigger 9%
   const p = agent.state.positions[0]!;
   setPrices({ [p.tokenAddress]: p.avgEntryPriceUsd * 0.95 });
   advance(10_000); await agent.tick();
@@ -77,7 +77,7 @@ test("a bad price print does not trigger a rebuy or a stop", async () => {
   const { agent, setPrices, advance } = rig();
   await agent.scan();
   const p = agent.state.positions[0]!;
-  agent.setSetup({ ...DEFAULT_SETUP, dcaEnabled: true });
+  agent.setSetup({ ...DEFAULT_SETUP, dcaEnabled: true, allowScoutProbes: false });
   setPrices({ [p.tokenAddress]: p.lastPriceUsd * 0.001 });
   advance(10_000);
   await agent.tick();

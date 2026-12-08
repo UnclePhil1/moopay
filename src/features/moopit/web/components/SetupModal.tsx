@@ -221,6 +221,12 @@ export default function SetupModal({
             <Row label="MAX POSITIONS">
               <Pick value={d.maxConcurrentPositions} presets={[1, 3, 5]} fmt={String} unit="open" min={1} onChange={(v) => up("maxConcurrentPositions", v)} />
             </Row>
+            <Row label="SCOUT PROBES">
+              <Toggle value={d.allowScoutProbes} options={[{ v: true, label: "ON" }, { v: false, label: "OFF" }]} onChange={(v) => up("allowScoutProbes", v)} />
+            </Row>
+            <p className="text-[11px] leading-relaxed text-slate-500">
+              Allow Ironclad Scout Probes (30% size on risky pumps). On a token that is not a rug but carries a caution flag, Ironclad enters at 30% of your size with a -12% stop and no rebuys. Off: those pumps are skipped.
+            </p>
           </Section>
 
           <Section n={2} title="Dip Rebuy (DCA)" hint="the stop loss always closes the trade; rebuys come before it">

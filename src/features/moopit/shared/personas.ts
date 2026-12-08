@@ -90,8 +90,30 @@ export interface FloorEvent {
   reasoningBullets: string[];
   /** Optional callout chip, e.g. "🐋 WHALE MIRROR". */
   badge?: string;
-  /** Optional tags, e.g. "SMART_MONEY_BACKED". */
+  /** Optional tags, e.g. "SMART_MONEY_BACKED", "NEWS_CATALYST". */
   tags?: string[];
+  /** FULL = the whole configured buy size, SCOUT = Ironclad's reduced probe (30%). Absent on non-buys. */
+  sizeTier?: SizeTier;
+  /** The headline or trending term behind a news-driven call. */
+  news?: NewsRef;
+}
+
+/** How much of the normal buy size Ironclad risks on a call with mixed signals. */
+export type SizeTier = "FULL" | "SCOUT";
+
+/** A catalyst a call rests on: a fresh headline, or a CoinGecko trending term (no age). */
+export interface NewsRef {
+  headline: string;
+  source: string;
+  ageMin: number | null;
+  kind: "ticker" | "name" | "trending" | "narrative";
+}
+
+/** One line for the NEWS RADAR pill in the ticker. */
+export interface NewsPill {
+  headline: string;
+  source: string;
+  ageMin: number | null;
 }
 
 export const STOP_LOSS_PCT = -15;

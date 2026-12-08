@@ -25,10 +25,14 @@ import {
   type Decision,
   type EngineName,
   type FloorEvent,
+  type NewsPill,
+  type NewsRef,
+  type SizeTier,
 } from "../shared/personas.js";
 import type { CategorySignal, MarketSnapshot, PitMode, PoolSignal, SnapshotSource } from "./coingecko.js";
-import type { TrackedWhale } from "../shared/strategy.js";
+import { SCOUT_STOP_LOSS_PCT, type TrackedWhale } from "../shared/strategy.js";
 import type { WhaleBuy } from "./flow.js";
+import { NEWS_NET_BUYER_RATIO, copycatVetoes, matchCatalyst, newsPills, type CatalystSnapshot, type NewsMatch } from "./newsRadar.js";
 
 // ---------------------------------------------------------------------------
 // Contracts
@@ -55,6 +59,10 @@ export interface ExecutionDirective {
   fdvUsd?: number;
   /** Who made the call the Bell executes. */
   leadAgent?: AgentId;
+  /** SCOUT = 30% of the normal size (the executor scales allocationPct). */
+  sizeTier?: SizeTier;
+  /** The headline behind a news-driven call. */
+  news?: NewsRef;
 }
 
 export interface FloorPulse {
@@ -66,10 +74,12 @@ export interface FloorPulse {
   latencyMs: number;
   events: FloorEvent[];
   tape: TapeItem[];
-  /** Set when the lead call qualifies for auto-execution (EXECUTE_BUY, confidence >= 78). */
+  /** Set when the lead call qualifies for auto-execution: EXECUTE_BUY at confidence >= 78, or an Ironclad scout probe. */
   directive: ExecutionDirective | null;
   /** Funnel for this evaluation batch: pools scanned and pools rejected (pre-filter or rug veto). */
   stats: { checked: number; rejected: number };
+  /** The freshest headlines Macro is reading (NEWS RADAR pill). */
+  news?: NewsPill[];
 }
 
 /** Per-request vault context: what the brain must not propose. */
@@ -88,11 +98,27 @@ export interface BrainContext {
   whaleBuys?: WhaleBuy[];
   /** Pools for whale buys whose token is outside the snapshot, already enriched. */
   whalePools?: PoolSignal[];
+  /** News and trending terms Macro reads. Absent = the snapshot's own (replay) catalysts, or none. */
+  catalysts?: CatalystSnapshot;
+  /** Ironclad may take a 30% scout probe on a risky pump (SETUP). Default on. */
+  allowScout?: boolean;
 }
 
 export const EMPTY_CONTEXT: BrainContext = { excludeMints: [], excludeSymbols: [], openCount: 0, maxConcurrent: Infinity };
 
 export const MIN_LIQUIDITY_USD = 15_000;
+/** Tier 1: above this share held by the top 10 wallets the pool is a rug. */
+export const RUG_TOP10_PCT = 48;
+/** Tier 3 (full size) needs top 10 under this and liquidity at or over FULL_MIN_LIQUIDITY_USD. */
+export const FULL_MAX_TOP10_PCT = 35;
+export const FULL_MIN_LIQUIDITY_USD = 25_000;
+export const FULL_MIN_CONFIDENCE = 78;
+/** Tier 2 floor: below this confidence there is no probe either. */
+export const SCOUT_MIN_CONFIDENCE = 62;
+/** A pool younger than this is a caution flag: it can be probed but not sized up. */
+export const YOUNG_POOL_MINUTES = 30;
+export const NEWS_BOOST = 20;
+export const NEWS_TAG = "NEWS_CATALYST";
 export const MIN_VOLUME_24H_USD = 25_000;
 
 // ---------------------------------------------------------------------------
@@ -180,7 +206,7 @@ export function preFilter(pools: PoolSignal[]): Candidate[] {
     const rug: string[] = [];
     // Pools this deep (bridged/wrapped assets, LSTs) have bridges and LPs as top holders by design
     const established = p.liquidityUsd >= ESTABLISHED_LIQUIDITY_USD;
-    const concentrated = r?.top10HolderPct != null && r.top10HolderPct > 45;
+    const concentrated = r?.top10HolderPct != null && r.top10HolderPct > RUG_TOP10_PCT;
     if (concentrated && !established) rug.push(`top 10 wallets hold ${Math.round(r!.top10HolderPct!)}%`);
     // "during a positive spike": a real 5m pump, not noise on a pegged asset like an LST
     if (p.txM5 && p.priceChange.m5 >= PUMP_SPIKE_M5_PCT && p.txM5.sells > p.txM5.buys * 3)
@@ -197,7 +223,7 @@ export function preFilter(pools: PoolSignal[]): Candidate[] {
     if (p.flow?.isWashTraded) rug.push(`wash trading: ${p.flow.washPct}% of buy volume from ${p.flow.washWallets} looping wallet${p.flow.washWallets === 1 ? "" : "s"}`);
 
     const cautions: string[] = [];
-    if (r?.top10HolderPct != null && r.top10HolderPct > 30 && r.top10HolderPct <= 45) cautions.push(`top 10 hold ${Math.round(r.top10HolderPct)}%`);
+    if (r?.top10HolderPct != null && r.top10HolderPct > 30 && r.top10HolderPct <= RUG_TOP10_PCT) cautions.push(`top 10 hold ${Math.round(r.top10HolderPct)}%`);
     if (p.topTraders && p.topTraders.netExitUsd > Math.max(20_000, p.liquidityUsd * 0.3))
       cautions.push(`top traders net sold ${fmtUsd(p.topTraders.netExitUsd)}`);
     if (r?.gtScore != null && r.gtScore < 30) cautions.push(`GT score only ${Math.round(r.gtScore)}`);
@@ -225,17 +251,20 @@ const EXHAUSTION_H1_PCT = 250;
 const MIN_BUY_SELL_5M = 1.25;
 
 /** Reasons this pool is not a clean entry right now; empty = OK to buy. */
-export function entryRejections(p: PoolSignal, opts: { skipFlow?: boolean } = {}): string[] {
+export function entryRejections(p: PoolSignal, opts: { skipFlow?: boolean; scout?: boolean; ratio?: number } = {}): string[] {
   const out: string[] = [];
   if (p.priceChange.m5 > EXHAUSTION_M5_PCT) out.push(`exhaustion candle ${pct(p.priceChange.m5)} in 5m`);
   if (p.priceChange.h1 > EXHAUSTION_H1_PCT && p.volumeUsd.m5 < p.volumeUsd.h1 / 12)
     out.push(`${pct(p.priceChange.h1)} in 1h on fading 5m volume ${fmtUsd(p.volumeUsd.m5)}`);
-  if (!opts.skipFlow && (!p.txM5 || p.txM5.buys <= p.txM5.sells * MIN_BUY_SELL_5M))
+  if (!opts.skipFlow && (!p.txM5 || p.txM5.buys <= p.txM5.sells * (opts.ratio ?? MIN_BUY_SELL_5M)))
     out.push(p.txM5 ? `5m flow ${p.txM5.buys} buys vs ${p.txM5.sells} sells, no net buyers` : "no 5m order-flow data");
-  if (p.liquidityUsd < ENTRY_MIN_LIQUIDITY_USD) out.push(`liquidity ${fmtUsd(p.liquidityUsd)} < ${fmtUsd(ENTRY_MIN_LIQUIDITY_USD)}`);
+  // a scout probe may go in on thinner, more concentrated pools (the hard rug limits still apply); a full entry may not
+  const minLiq = opts.scout ? MIN_LIQUIDITY_USD : ENTRY_MIN_LIQUIDITY_USD;
+  const maxTop10 = opts.scout ? RUG_TOP10_PCT : ENTRY_MAX_TOP10_PCT;
+  if (p.liquidityUsd < minLiq) out.push(`liquidity ${fmtUsd(p.liquidityUsd)} < ${fmtUsd(minLiq)}`);
   const top10 = p.risk?.top10HolderPct;
   if (top10 == null) out.push("top-10 holder share unknown");
-  else if (top10 > ENTRY_MAX_TOP10_PCT) out.push(`top 10 hold ${Math.round(top10)}%`);
+  else if (top10 > maxTop10) out.push(`top 10 hold ${Math.round(top10)}%`);
   return out;
 }
 
@@ -255,12 +284,13 @@ function enforceEntryGate(drafts: Draft[], ctx: BrainContext): Draft[] {
       out.push(d);
       continue;
     }
-    const reasons = full ? [`vault full: ${ctx.openCount}/${ctx.maxConcurrent} positions open`] : entryRejections(d.pool, { skipFlow: d.whale });
+    const reasons = full ? [`vault full: ${ctx.openCount}/${ctx.maxConcurrent} positions open`] : entryRejections(d.pool, { skipFlow: d.whale, scout: d.sizeTier === "SCOUT", ratio: d.news ? NEWS_NET_BUYER_RATIO : undefined });
     if (!reasons.length) {
       out.push(d);
       continue;
     }
-    if (d.speaker === "bell") continue;
+    // the executor's line and Ironclad's scout authorisation are only the echo of a call that failed the gate: drop them
+    if (d.speaker === "bell" || (d.speaker === "ironclad" && d.sizeTier === "SCOUT")) continue;
     out.push({
       ...d,
       decision: "WATCH",
@@ -289,6 +319,8 @@ interface Draft {
   tags?: string[];
   /** A tracked-wallet mirror: the wallet's own buy stands in for the 5m net-buyer test. */
   whale?: boolean;
+  sizeTier?: SizeTier;
+  news?: NewsRef;
 }
 
 function finalize(d: Draft, key: string, i: number): FloorEvent {
@@ -298,7 +330,7 @@ function finalize(d: Draft, key: string, i: number): FloorEvent {
     timestamp: Date.now(),
     speakerAgentId: d.speaker,
     avatarState: d.speaker === "bell" ? "CELEBRATING" : d.state,
-    headline: clampWords(d.headline),
+    headline: clampWords(d.headline, 16),
     decision: d.decision,
     tokenSymbol: d.pool.symbol,
     tokenAddress: d.pool.tokenAddress,
@@ -309,6 +341,8 @@ function finalize(d: Draft, key: string, i: number): FloorEvent {
     reasoningBullets: d.bullets.slice(0, 3).map((b) => b.slice(0, 90)),
     ...(d.badge ? { badge: d.badge } : {}),
     ...(d.tags?.length ? { tags: d.tags } : {}),
+    ...(d.decision === "EXECUTE_BUY" && d.sizeTier ? { sizeTier: d.sizeTier } : {}),
+    ...(d.news ? { news: d.news } : {}),
   };
 }
 
@@ -326,16 +360,65 @@ export function hotSector(cats: CategorySignal[]): CategorySignal | undefined {
   return hot.find((c) => SECTOR_RX.test(c.name)) ?? hot[0];
 }
 
-function buyDrafts(c: Candidate, speaker: "viper" | "macro", headline: string, base: number, bullets: string[], extra: { badge?: string; whale?: boolean } = {}): Draft[] {
+/**
+ * Ironclad's sizing. Tier 3 FULL: clean breakout (confidence >= 78, top 10 under 35%, liquidity >= $25K, pool at least 30 min old).
+ * Tier 2 SCOUT: passes the hard rug minimums but carries a caution flag, so it goes in at 30% size. With scouts switched off
+ * every entry is FULL under the older, stricter entry gate.
+ */
+export function tierFor(p: PoolSignal, confidence: number, allowScout: boolean): SizeTier {
+  if (!allowScout) return "FULL";
+  const top10 = p.risk?.top10HolderPct;
+  const young = p.ageMinutes > 0 && p.ageMinutes < YOUNG_POOL_MINUTES;
+  const clean = confidence >= FULL_MIN_CONFIDENCE && top10 != null && top10 < FULL_MAX_TOP10_PCT && p.liquidityUsd >= FULL_MIN_LIQUIDITY_USD && !young;
+  return clean ? "FULL" : "SCOUT";
+}
+
+/** Why a probe is a probe: the flags that kept it from full size. */
+function scoutReasons(p: PoolSignal, confidence: number): string[] {
+  const out: string[] = [];
+  const top10 = p.risk?.top10HolderPct;
+  if (top10 == null || top10 >= FULL_MAX_TOP10_PCT) out.push(top10 == null ? "top holders unknown" : `top 10 hold ${Math.round(top10)}%`);
+  if (p.ageMinutes > 0 && p.ageMinutes < YOUNG_POOL_MINUTES) out.push(`pool only ${p.ageMinutes}m old`);
+  if (p.liquidityUsd < FULL_MIN_LIQUIDITY_USD) out.push(`liquidity ${fmtUsd(p.liquidityUsd)}`);
+  if (confidence < FULL_MIN_CONFIDENCE) out.push(`confidence ${Math.round(confidence)}`);
+  return out;
+}
+
+const newsRef = (m: NewsMatch | null | undefined): NewsRef | undefined => (m ? { headline: m.headline, source: m.source, ageMin: m.ageMin, kind: m.kind } : undefined);
+const clip = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
+
+function buyDrafts(c: Candidate, speaker: "viper" | "macro", headline: string, base: number, bullets: string[], extra: { badge?: string; whale?: boolean; news?: NewsMatch | null; allowScout?: boolean } = {}): Draft[] {
   const p = c.pool;
   const sm = scoreSmartMoneyFlow(p);
-  // Stage 3 (inline): Ironclad's adversarial haircut on soft flags; smart money lifts it
-  const confidence = base + sm.boost - c.cautions.length * 5;
-  const tags = sm.tags;
-  const badge = extra.badge ?? (sm.boost ? "💰 SMART MONEY" : undefined);
+  const allowScout = extra.allowScout !== false;
+  // Stage 3 (inline): Ironclad's adversarial haircut on soft flags; smart money and a live news catalyst lift it
+  const confidence = base + sm.boost + (extra.news ? NEWS_BOOST : 0) - c.cautions.length * 5;
+  const tags = [...sm.tags, ...(extra.news ? [NEWS_TAG] : [])];
+  const badge = extra.badge ?? (extra.news ? "📰 NEWS CATALYST" : sm.boost ? "💰 SMART MONEY" : undefined);
   const smart = sm.boost ? [`${sm.smartMoneyCount} profitable wallets accumulating (+${sm.boost})`] : [];
-  const drafts: Draft[] = [{ speaker, state: "SHOUTING", headline, decision: "EXECUTE_BUY", pool: p, confidence, bullets: [...bullets, ...smart, ...c.cautions.map((x) => `Ironclad caution: ${x}`)], badge, tags, whale: extra.whale }];
-  if (confidence >= AUTO_TRADE_MIN_CONFIDENCE) {
+  const newsBullet = extra.news ? [`${extra.news.source}: ${clip(extra.news.headline, 70)} (+${NEWS_BOOST})`] : [];
+  const tier = tierFor(p, confidence, allowScout);
+  const scout = allowScout && tier === "SCOUT" && confidence >= SCOUT_MIN_CONFIDENCE;
+  const sizeTier: SizeTier | undefined = !allowScout ? undefined : scout ? "SCOUT" : tier === "FULL" ? "FULL" : undefined;
+  const news = newsRef(extra.news);
+  const drafts: Draft[] = [{ speaker, state: "SHOUTING", headline, decision: "EXECUTE_BUY", pool: p, confidence, bullets: [...newsBullet, ...bullets, ...smart, ...c.cautions.map((x) => `Ironclad caution: ${x}`)], badge, tags, whale: extra.whale, sizeTier, news }];
+  if (scout) {
+    // Ironclad does not skip the pump: it authorises a reduced probe and says exactly why it is reduced
+    drafts.push({
+      speaker: "ironclad",
+      state: "SHOUTING",
+      headline: `MIXED SIGNALS ON $${p.symbol}: High volatility—entering 30% scout probe so we don't miss the pump!`,
+      decision: "EXECUTE_BUY",
+      pool: p,
+      confidence,
+      bullets: [`30% of normal size, stop loss -${SCOUT_STOP_LOSS_PCT}%, no rebuys`, ...scoutReasons(p, confidence)],
+      badge: "🛡️ SCOUT PROBE (30% SIZE)",
+      tags,
+      whale: extra.whale,
+      sizeTier: "SCOUT",
+      news,
+    });
+  } else if (confidence >= AUTO_TRADE_MIN_CONFIDENCE) {
     drafts.push({
       speaker: "bell",
       state: "CELEBRATING",
@@ -347,6 +430,8 @@ function buyDrafts(c: Candidate, speaker: "viper" | "macro", headline: string, b
       bullets: [`confidence ${Math.round(confidence)} >= ${AUTO_TRADE_MIN_CONFIDENCE} auto-trade bar`, `entry ${p.priceUsd.toPrecision(3)} USD`],
       tags,
       whale: extra.whale,
+      sizeTier,
+      news,
     });
   } else if (c.cautions.length) {
     drafts.push({
@@ -365,12 +450,32 @@ function buyDrafts(c: Candidate, speaker: "viper" | "macro", headline: string, b
 /** Smart-money-backed entries go first when Viper or Macro pick among clean setups. */
 const smartRank = (c: Candidate) => scoreSmartMoneyFlow(c.pool).boost;
 
-export function runRules(snap: MarketSnapshot, cands = preFilter(snap.pools)): Draft[] {
+/** A news pool that is also a momentum or breakout setup starts from that setup's confidence; a news-only pool starts at 70. The +20 news boost comes on top. */
+const newsBase = (p: PoolSignal): number =>
+  p.priceChange.m5 > 15 && p.volSpikeM5Pct > 150 ? 82 + Math.min(12, p.volSpikeM5Pct / 50) : p.priceChange.h1 > 100 && p.liquidityUsd > 50_000 && p.buySellRatio > 1.2 ? 84 : 70;
+
+export function runRules(snap: MarketSnapshot, cands = preFilter(snap.pools), ctx?: BrainContext, now = Date.now()): Draft[] {
+  const allowScout = ctx?.allowScout !== false;
+  const catalysts = ctx?.catalysts ?? snap.catalysts;
   const safe = cands.filter((c) => c.tradable && !c.highRugRisk);
-  // buy rules pick among clean entries so one exhausted pump can't shadow a good setup
-  const buyable = safe.filter((c) => !entryRejections(c.pool).length);
+  // a news-driven entry needs net buyers (5m buys > sells x 1.15), not the stricter general 1.25
+  const newsOf = (c: Candidate) => matchCatalyst(c.pool, catalysts, now);
+  const newsPick = safe
+    .filter((c) => newsOf(c) && !entryRejections(c.pool, { scout: allowScout, ratio: NEWS_NET_BUYER_RATIO }).length)
+    .sort((a, b) => smartRank(b) - smartRank(a) || (newsOf(a)!.ageMin ?? 0) - (newsOf(b)!.ageMin ?? 0))[0];
+  // buy rules pick among clean entries so one exhausted pump can't shadow a good setup; Macro leads a news pool
+  const buyable = safe.filter((c) => c !== newsPick && !entryRejections(c.pool, { scout: allowScout }).length);
   const drafts: Draft[] = [];
 
+  if (newsPick) {
+    const p = newsPick.pool, m = newsOf(newsPick)!;
+    drafts.push(
+      ...buyDrafts(newsPick, "macro", `NEWS: ${clip(m.headline, 56)} ${p.symbol} has net buyers. BUY!`, newsBase(p), [
+        `5m flow ${p.txM5?.buys ?? 0} buys vs ${p.txM5?.sells ?? 0} sells, liquidity ${fmtUsd(p.liquidityUsd)}`,
+        `top 10 hold ${Math.round(p.risk?.top10HolderPct ?? 0)}%, 5m price ${pct(p.priceChange.m5)}`,
+      ], { news: m, allowScout }),
+    );
+  }
   // 1. Momentum breakout (spec rule): 5m price > +15% and 5m volume spike > 150%
   const momentum = buyable
     .filter((c) => c.pool.priceChange.m5 > 15 && c.pool.volSpikeM5Pct > 150)
@@ -390,7 +495,7 @@ export function runRules(snap: MarketSnapshot, cands = preFilter(snap.pools)): D
       ...buyDrafts(momentum, "viper", `${p.symbol} volume ${pct(p.volSpikeM5Pct)} in 5m, price ${pct(p.priceChange.m5)}! BUY!`, 82 + Math.min(12, p.volSpikeM5Pct / 50), [
         `5m price ${pct(p.priceChange.m5)}, 5m volume ${pct(p.volSpikeM5Pct)} vs 1h avg`,
         `liquidity ${fmtUsd(p.liquidityUsd)}, 24h volume ${fmtUsd(p.volumeUsd.h24)}`,
-      ]),
+      ], { news: newsOf(momentum), allowScout }),
     );
   } else if (breakout) {
     const p = breakout.pool;
@@ -398,9 +503,9 @@ export function runRules(snap: MarketSnapshot, cands = preFilter(snap.pools)): D
       ...buyDrafts(breakout, "viper", `${p.symbol} ${pct(p.priceChange.h1)} in 1h, ${p.txH1.buys} buys vs ${p.txH1.sells} sells!`, 84, [
         `1h price ${pct(p.priceChange.h1)} on ${fmtUsd(p.liquidityUsd)} liquidity`,
         `buy/sell ratio ${p.buySellRatio}x over the last hour`,
-      ]),
+      ], { news: newsOf(breakout), allowScout }),
     );
-  } else if (sector) {
+  } else if (sector && !newsPick) {
     // 3. Cross-chain sympathy: a hot sector + a Solana pool tagged into it (or the cleanest laggard)
     const key = sector.name.toLowerCase();
     const tagged = [...buyable].sort((a, b) => smartRank(b) - smartRank(a)).find((c) => c.pool.risk?.categories?.some((t) => key.includes(t.toLowerCase()) || t.toLowerCase().includes(key.split(" ")[0] ?? "")));
@@ -410,7 +515,7 @@ export function runRules(snap: MarketSnapshot, cands = preFilter(snap.pools)): D
       const bullets = [`${sector.name} market cap ${pct(sector.marketCapChange24hPct)} in 24h`, `${p.symbol} only ${pct(p.priceChange.h1)} in 1h: lagging beta`];
       drafts.push(
         ...(tagged
-          ? buyDrafts(lag, "macro", `${sector.name} ${pct(sector.marketCapChange24hPct)} cross-chain! ${p.symbol} is the Solana beta. BUY!`, 80, bullets)
+          ? buyDrafts(lag, "macro", `${sector.name} ${pct(sector.marketCapChange24hPct)} cross-chain! ${p.symbol} is the Solana beta. BUY!`, 80, bullets, { news: newsOf(lag), allowScout })
           : [{ speaker: "macro" as const, state: "SHOUTING" as const, headline: `${sector.name} ${pct(sector.marketCapChange24hPct)} cross-chain. Watching ${p.symbol} for sympathy.`, decision: "WATCH" as const, pool: p, confidence: 58, bullets }]),
       );
     }
@@ -535,7 +640,7 @@ export function whaleDrafts(snap: MarketSnapshot, ctx: BrainContext): Draft[] {
       ...buyDrafts(cand, "macro", `${who} bought ${fmtUsd(call.usd)} of ${p.symbol}. Mirroring through Ironclad checks!`, 85, [
         `${who} net bought ${fmtUsd(call.usd)}`,
         `liquidity ${fmtUsd(p.liquidityUsd)}, top 10 hold ${Math.round(p.risk?.top10HolderPct ?? 0)}%`,
-      ], { badge: "🐋 WHALE MIRROR", whale: true }),
+      ], { badge: "🐋 WHALE MIRROR", whale: true, allowScout: ctx.allowScout !== false }),
     );
   }
   return out;
@@ -548,16 +653,32 @@ export function whaleDrafts(snap: MarketSnapshot, ctx: BrainContext): Draft[] {
 export async function think(snap: MarketSnapshot, ctx: BrainContext = EMPTY_CONTEXT): Promise<FloorPulse> {
   const t0 = Date.now();
   // held / cooling-down tokens are invisible to both engines: never proposed, never re-bought
-  const cands = preFilter(snap.pools.filter((p) => !excluded(p, ctx)).slice(0, 8));
+  const catalysts = ctx.catalysts ?? snap.catalysts;
+  // breaking news spawns copycat tickers: only the canonical pool of a hot ticker may trade
+  const clones = copycatVetoes(snap.pools, catalysts);
+  const cands = preFilter(snap.pools.filter((p) => !excluded(p, ctx) && !clones.has(p.poolAddress)).slice(0, 8));
   let drafts: Draft[] = [];
 
-  drafts = runRules(snap, cands);
+  drafts = runRules(snap, cands, ctx);
   // tracked-wallet buys lead; one voice per trader, three at most
   const seenSpeaker = new Set<AgentId>();
   const whale = whaleDrafts(snap, ctx);
   const mirrored = new Set(whale.filter((d) => d.whale && d.decision === "EXECUTE_BUY").map((d) => d.pool.tokenAddress));
   drafts = [...whale, ...drafts.filter((d) => !(mirrored.has(d.pool.tokenAddress) && d.decision === "EXECUTE_BUY"))].filter((d) => !seenSpeaker.has(d.speaker) && seenSpeaker.add(d.speaker)).slice(0, 3);
   drafts = enforceEntryGate(drafts, ctx);
+  if (clones.size && drafts.length < 3 && !drafts.some((d) => d.speaker === "ironclad")) {
+    const fake = snap.pools.find((p) => clones.has(p.poolAddress))!;
+    drafts.push({
+      speaker: "ironclad",
+      state: "PANICKING",
+      headline: `FAKE $${fake.symbol} CLONES VETOED: only the canonical pool trades, ${clones.size} copycat${clones.size === 1 ? "" : "s"} blocked!`,
+      decision: "BLOCK_RUG",
+      pool: fake,
+      confidence: 92,
+      bullets: [`${clones.size} pool${clones.size === 1 ? "" : "s"} share a ticker that is in the news`, "canonical = most liquidity, oldest pool, top 10 <= 45%"],
+      badge: "🛑 CLONE VETO",
+    });
+  }
 
   // Funnel over every pool in the snapshot (decisions above only use the enriched focus set)
   const all = preFilter(snap.pools);
@@ -565,12 +686,13 @@ export async function think(snap: MarketSnapshot, ctx: BrainContext = EMPTY_CONT
   const vetoed = new Set(drafts.filter((d) => d.decision === "BLOCK_RUG").map((d) => d.pool.tokenAddress));
   const rejected = snap.pools.filter((p) => {
     const c = all.find((x) => x.pool.poolAddress === p.poolAddress);
-    return !evaluated.has(p.poolAddress) || !c || !c.tradable || c.highRugRisk || vetoed.has(p.tokenAddress);
+    return !evaluated.has(p.poolAddress) || !c || !c.tradable || c.highRugRisk || vetoed.has(p.tokenAddress) || clones.has(p.poolAddress);
   }).length;
 
   const key = `${snap.mode}:${snap.capturedAt}:${t0}`;
   const events = drafts.map((d, i) => finalize(d, key, i));
-  const lead = events.find((e) => e.decision === "EXECUTE_BUY" && e.confidence >= AUTO_TRADE_MIN_CONFIDENCE);
+  // a full-size call needs the auto-trade confidence; Ironclad's scout probe is authorised below it (at 62+)
+  const lead = events.find((e) => e.decision === "EXECUTE_BUY" && (e.sizeTier === "SCOUT" || e.confidence >= AUTO_TRADE_MIN_CONFIDENCE));
 
   return {
     id: key,
@@ -593,8 +715,11 @@ export async function think(snap: MarketSnapshot, ctx: BrainContext = EMPTY_CONT
           stopLossPct: lead.stopLossPct,
           fdvUsd: [...snap.pools, ...(ctx.whalePools ?? [])].find((p) => p.tokenAddress === lead.tokenAddress)?.fdvUsd,
           leadAgent: events.find((e) => e.tokenAddress === lead.tokenAddress && e.decision === "EXECUTE_BUY" && e.speakerAgentId !== "bell")?.speakerAgentId,
+          ...(lead.sizeTier ? { sizeTier: lead.sizeTier } : {}),
+          ...(lead.news ? { news: lead.news } : {}),
         }
       : null,
     stats: { checked: snap.pools.length, rejected },
+    news: newsPills(catalysts),
   };
 }

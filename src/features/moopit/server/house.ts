@@ -7,7 +7,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { BrainContext, FloorPulse } from "./brain.js";
-import type { AgentId } from "../shared/personas.js";
+import type { AgentId, SizeTier } from "../shared/personas.js";
 import { ohlcvVerdict, type Candle } from "./candles.js";
 import { AUTO_TRADE_MIN_CONFIDENCE } from "../shared/personas.js";
 import { MAX_PRICE_IMPACT_PCT, LAMPORTS_PER_SOL, SELL_ALL_SLIPPAGE_BPS, priceImpact, type JupiterQuote } from "../shared/jupiter.js";
@@ -20,6 +20,8 @@ import {
   dcaPending,
   pnlPct,
   sanitizeSetup,
+  sizeForTier,
+  stopLossFor,
   type CloseReason,
   type ClosedTrade,
   type PitSetupConfig,
@@ -241,12 +243,13 @@ export class HouseAgent {
       maxConcurrent: this.setup.maxConcurrentPositions,
       whales: this.setup.trackedWhales,
       whaleMirror: this.setup.whaleMirrorEnabled && this.setup.trackedWhales.length > 0,
+      allowScout: this.setup.allowScoutProbes,
     };
   }
 
   // ---- trading -----------------------------------------------------------
 
-  private async buy(o: { tokenAddress: string; symbol: string; allocationPct: number; entryPriceUsd: number; fdvUsd?: number; leadAgent?: AgentId; evidence: Evidence }): Promise<void> {
+  private async buy(o: { tokenAddress: string; symbol: string; allocationPct: number; entryPriceUsd: number; fdvUsd?: number; leadAgent?: AgentId; sizeTier?: SizeTier; newsHeadline?: string; evidence: Evidence }): Promise<void> {
     const s = this.state, cfg = this.setup;
     const refuse = (text: string) => this.log({ kind: "refused", symbol: o.symbol, tokenAddress: o.tokenAddress, text, evidence: o.evidence });
     if (s.positions.length >= cfg.maxConcurrentPositions) return refuse(`Vault is full (${cfg.maxConcurrentPositions} positions)`);
@@ -260,9 +263,12 @@ export class HouseAgent {
       o.evidence = { ...o.evidence, bullets: [...o.evidence.bullets, ...verdict.notes] };
       if (!verdict.ok) return refuse(`Candles say no on ${o.symbol}: ${verdict.reasons.join("; ")}`);
     }
-    const size = cfg.executionMode === "CUSTOM"
+    // a scout probe is 30% of whatever the normal size would be
+    const tier = cfg.allowScoutProbes ? o.sizeTier : undefined;
+    const normal = cfg.executionMode === "CUSTOM"
       ? (cfg.buySizeType === "SOL" ? cfg.buySizeValue : Math.round(s.sol * (cfg.buySizeValue / 100) * 1e4) / 1e4)
       : Math.round(s.sol * (Math.min(20, Math.max(5, o.allocationPct)) / 100) * 1e4) / 1e4;
+    const size = sizeForTier(normal, tier);
     if (size < 0.001 || size > s.sol) return refuse("Vault has no cash for this entry");
     try {
       const quote = await this.deps.buyQuote(o.tokenAddress, size);
@@ -276,8 +282,9 @@ export class HouseAgent {
         totalSolInvested: size, avgEntryPriceUsd: o.entryPriceUsd, lastEntryPriceUsd: o.entryPriceUsd, lastPriceUsd: o.entryPriceUsd, highestPriceUsd: o.entryPriceUsd,
         rebuyCount: 0, dcaExhausted: false, breakEvenLocked: false, openedAt: now,
         entryPriceUsd: o.entryPriceUsd, ...(o.fdvUsd ? { entryFdvUsd: o.fdvUsd } : {}), ...(o.leadAgent ? { leadAgent: o.leadAgent } : {}),
+        ...(tier ? { sizeTier: tier } : {}), ...(o.newsHeadline ? { newsHeadline: o.newsHeadline.slice(0, 160) } : {}),
       }];
-      this.log({ kind: "buy", symbol: o.symbol, tokenAddress: o.tokenAddress, sol: size, text: `Bought ${o.symbol} with ${size} SOL at a real Jupiter quote (${impact.toFixed(2)}% impact) · TP ${fmtX(cfg.takeProfitPct)} / SL -${cfg.stopLossPct}%`, evidence: o.evidence });
+      this.log({ kind: "buy", symbol: o.symbol, tokenAddress: o.tokenAddress, sol: size, text: `${tier === "SCOUT" ? "Scout probe (30% size): bought" : "Bought"} ${o.symbol} with ${size} SOL at a real Jupiter quote (${impact.toFixed(2)}% impact) · TP ${fmtX(cfg.takeProfitPct)} / SL -${stopLossFor({ sizeTier: tier } as Position, cfg)}%`, evidence: o.evidence });
     } catch (e) {
       refuse(`Quote failed for ${o.symbol}: ${(e instanceof Error ? e.message : "error").slice(0, 120)}`);
     }
@@ -312,6 +319,7 @@ export class HouseAgent {
         id: p.id, mode: "paper", symbol: p.symbol, tokenAddress: p.tokenAddress, solSpent: p.totalSolInvested, solReceived: received,
         pnlSol: received - p.totalSolInvested, pnlPct: p.totalSolInvested > 0 ? (received / p.totalSolInvested - 1) * 100 : 0, reason, rebuys: p.rebuyCount, closedAt: this.deps.now(),
         openedAt: p.openedAt, entryPriceUsd: p.entryPriceUsd ?? p.avgEntryPriceUsd, exitPriceUsd: p.lastPriceUsd, entryFdvUsd: p.entryFdvUsd, leadAgent: p.leadAgent,
+        ...(p.sizeTier ? { sizeTier: p.sizeTier } : {}), ...(p.newsHeadline ? { newsHeadline: p.newsHeadline } : {}),
       };
       s.sol = r6(s.sol + received);
       s.positions = s.positions.filter((x) => x.id !== p.id);
@@ -353,7 +361,7 @@ export class HouseAgent {
           if (!dcaPending(p, this.setup, !s.paused) || p.breakEvenLocked) continue;
           // measured from the average entry, the same basis as the stop loss; the trigger is at most half the stop loss
           const drop = -pnlPct(p);
-          if (drop >= this.setup.dcaTriggerDropPct && drop < this.setup.stopLossPct) await this.rebuy(p, drop);
+          if (drop >= this.setup.dcaTriggerDropPct && drop < stopLossFor(p, this.setup)) await this.rebuy(p, drop);
         }
       }
       if (s.sessionEndsAt && this.deps.now() >= s.sessionEndsAt) { s.sessionEndsAt = undefined; s.paused = true; this.log({ kind: "refused", symbol: "", tokenAddress: "", text: "Session timer finished: auto-trade is off, open positions are still managed" }); }
@@ -385,9 +393,9 @@ export class HouseAgent {
         if (lead && !seen) this.log({ kind: "call", symbol: lead.tokenSymbol, tokenAddress: lead.tokenAddress, text: `${lead.decision}: ${lead.headline}`, evidence: evidence(lead.reasoningBullets) });
         const d = pulse.directive;
         // Only real, fresh data may open a position: a cached or captured snapshot can inform the floor but never trades.
-        if (d && d.confidence >= AUTO_TRADE_MIN_CONFIDENCE && (pulse.source === "live" || pulse.source === "cache")) {
+        if (d && (d.sizeTier === "SCOUT" || d.confidence >= AUTO_TRADE_MIN_CONFIDENCE) && (pulse.source === "live" || pulse.source === "cache")) {
           const ev = pulse.events.find((e) => e.id === d.eventId);
-          await this.buy({ tokenAddress: d.tokenAddress, symbol: d.tokenSymbol, allocationPct: d.allocationPct, entryPriceUsd: d.entryPriceUsd, fdvUsd: d.fdvUsd, leadAgent: d.leadAgent, evidence: evidence(ev?.reasoningBullets ?? []) });
+          await this.buy({ tokenAddress: d.tokenAddress, symbol: d.tokenSymbol, allocationPct: d.allocationPct, entryPriceUsd: d.entryPriceUsd, fdvUsd: d.fdvUsd, leadAgent: d.leadAgent, sizeTier: d.sizeTier, newsHeadline: d.news?.headline, evidence: evidence(ev?.reasoningBullets ?? []) });
         }
       }
       this.lastError = null;

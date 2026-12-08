@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { clientIp, rateLimiter } from "../../../server/middleware/security.js";
 import { think, type BrainContext, type FloorPulse } from "./brain.js";
+import { catalystsNow } from "./newsRadar.js";
 import { fetchChart, fetchTradeMarkers, fetchSolanaPitSnapshot, fetchTokenPrices, type PitMode } from "./coingecko.js";
 import { SAMPLE_WHALES } from "./fallbackFixtures.js";
 import type { PitSetupConfig } from "../shared/strategy.js";
@@ -42,6 +43,7 @@ export function contextFrom(q: URLSearchParams): BrainContext {
     excludeSymbols: list("symbols").map((s) => s.toUpperCase().slice(0, 24)),
     openCount: Number.isFinite(open) && open > 0 ? Math.floor(open) : 0,
     maxConcurrent: Number.isFinite(max) && max >= 1 ? Math.floor(max) : Infinity,
+    allowScout: q.get("scout") !== "0",
   };
 }
 
@@ -54,7 +56,8 @@ async function pulse(res: ServerResponse, q: URLSearchParams): Promise<true> {
     const snap = await fetchSolanaPitSnapshot(mode);
     let out: FloorPulse;
     if (mode === "live") {
-      const key = JSON.stringify([snap.capturedAt, [...ctx.excludeMints].sort(), [...ctx.excludeSymbols].sort(), ctx.openCount >= ctx.maxConcurrent]);
+      if (snap.source !== "fixture") ctx.catalysts = catalystsNow();
+      const key = JSON.stringify([snap.capturedAt, [...ctx.excludeMints].sort(), [...ctx.excludeSymbols].sort(), ctx.openCount >= ctx.maxConcurrent, ctx.allowScout, ctx.catalysts?.fetchedAt]);
       if (lastLive?.key !== key) {
         const p = think(snap, ctx);
         lastLive = { key, pulse: p };

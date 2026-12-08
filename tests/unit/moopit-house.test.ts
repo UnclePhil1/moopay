@@ -22,7 +22,7 @@ function rig(over: Partial<HouseDeps> & { source?: FloorPulse["source"] } = {}, 
     now: () => t,
     ...over,
   };
-  const agent = new HouseAgent(deps, file);
+  const agent = new HouseAgent(deps, file, { ...DEFAULT_SETUP, allowScoutProbes: false }); // these rules are about full-size entries
   return { agent, setPrices: (p: Record<string, number>) => (prices = p), advance: (ms: number) => (t += ms) };
 }
 
@@ -84,7 +84,7 @@ test("MooPit house: take profit sells at a real sell quote and starts the cooldo
 test("MooPit house: a dip triggers a rebuy and re-averages the entry; the stop loss then closes it", async () => {
   const { agent, setPrices } = rig();
   await agent.scan();
-  agent.setSetup({ ...DEFAULT_SETUP, dcaEnabled: true }); // dip rebuys are off by default now
+  agent.setSetup({ ...DEFAULT_SETUP, dcaEnabled: true, allowScoutProbes: false }); // dip rebuys are off by default now
   const p = agent.state.positions[0]!;
   const px = p.avgEntryPriceUsd;
   setPrices({ [p.tokenAddress]: px * 0.88 }); // past the 9% trigger (half of the 18% stop loss)
@@ -188,7 +188,7 @@ test("MooPit: the megafilter is skipped on the free plan instead of failing", as
 
 test("MooPit member rules: take profit is set as a multiple, sizing can be custom, and a refill keeps the rules", async () => {
   const { agent, setPrices } = rig();
-  const saved = agent.setSetup({ takeProfitPct: xToPct(3), executionMode: "CUSTOM", buySizeType: "SOL", buySizeValue: 0.5, tokenCooldownMinutes: 0 });
+  const saved = agent.setSetup({ takeProfitPct: xToPct(3), executionMode: "CUSTOM", buySizeType: "SOL", buySizeValue: 0.5, tokenCooldownMinutes: 0, allowScoutProbes: false });
   assert.equal(saved.takeProfitPct, 200);
   assert.equal(fmtX(saved.takeProfitPct), "3x");
   await agent.scan();

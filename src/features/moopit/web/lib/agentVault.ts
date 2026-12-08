@@ -28,7 +28,7 @@ import {
   sellQuote,
   swapTransaction,
 } from "../../shared/jupiter";
-import type { AgentId } from "../../shared/personas";
+import type { AgentId, SizeTier } from "../../shared/personas";
 import {
   BE_LOCK_PCT,
   CLOSE_LABEL,
@@ -40,6 +40,7 @@ import {
   peakPnlPct,
   pnlPct,
   sanitizeSetup,
+  sizeForTier,
   trailActive as trailActiveFor,
   type CloseReason,
   type ClosedTrade,
@@ -428,6 +429,8 @@ export async function openPosition(o: {
   allocationPct: number;
   entryPriceUsd: number;
   openedBy: AgentId | "manual";
+  /** SCOUT = Ironclad's 30% probe. */
+  sizeTier?: SizeTier;
 }): Promise<TradeResult> {
   hydrate();
   if (state.remote) return { ok: false, message: "The house agent is read-only" };
@@ -450,7 +453,9 @@ export async function openPosition(o: {
         ? await sizeFill(mode, cfg.buySizeType, cfg.buySizeValue, "entry size")
         : await sizeFill(mode, "PERCENT", Math.min(20, Math.max(5, o.allocationPct)), "entry size");
     if (typeof sized === "string") return { ok: false, message: sized };
-    const { got, txSig } = await fillBuy(mode, o.tokenAddress, o.symbol, sized, BigInt(0));
+    const tier = cfg.allowScoutProbes ? o.sizeTier : undefined;
+    const sizedFinal = sizeForTier(sized, tier);
+    const { got, txSig } = await fillBuy(mode, o.tokenAddress, o.symbol, sizedFinal, BigInt(0));
 
     const now = Date.now();
     const position: Position = {
@@ -460,7 +465,8 @@ export async function openPosition(o: {
       symbol: o.symbol,
       openedBy: o.openedBy,
       tokenAtomic: got.toString(),
-      totalSolInvested: sized,
+      totalSolInvested: sizedFinal,
+      ...(tier ? { sizeTier: tier } : {}),
       avgEntryPriceUsd: o.entryPriceUsd,
       lastEntryPriceUsd: o.entryPriceUsd,
       lastPriceUsd: o.entryPriceUsd,
@@ -474,11 +480,11 @@ export async function openPosition(o: {
     set({
       positions: [...state.positions, position],
       boughtCount: state.boughtCount + 1,
-      ...(mode === "paper" ? { paperSol: Math.round((state.paperSol - sized) * 1e6) / 1e6 } : {}),
+      ...(mode === "paper" ? { paperSol: Math.round((state.paperSol - sizedFinal) * 1e6) / 1e6 } : {}),
     });
     return {
       ok: true,
-      message: `Bought ${o.symbol} with ${sized} SOL${mode === "paper" ? " (paper)" : ""} · TP ${fmtX(cfg.takeProfitPct)} / SL -${cfg.stopLossPct}%`,
+      message: `Bought ${o.symbol} with ${sizedFinal} SOL${mode === "paper" ? " (paper)" : ""} · TP ${fmtX(cfg.takeProfitPct)} / SL -${cfg.stopLossPct}%`,
       position,
     };
   } catch (err) {

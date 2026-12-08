@@ -17,6 +17,7 @@ import { cleanCandles, type Candle } from "./candles.js";
 // Shared types (imported type-only by client components)
 // ---------------------------------------------------------------------------
 
+import { sampleCatalysts, type CatalystSnapshot } from "./newsRadar.js";
 import { analyzeFlow, whaleBuysFrom, type FlowSignal, type RawTrade, type RawTraderRow, type RawWalletTrade, type WhaleBuy } from "./flow.js";
 
 export type PitMode = "live" | "replay-pump" | "replay-rug";
@@ -83,6 +84,8 @@ export interface MarketSnapshot {
   capturedAt: string;
   pools: PoolSignal[];
   categories: CategorySignal[];
+  /** Replay snapshots carry sample headlines so the news radar works offline; live ones get theirs from newsRadar. */
+  catalysts?: CatalystSnapshot;
 }
 
 // ---------------------------------------------------------------------------
@@ -486,7 +489,7 @@ let cache: { at: number; snap: MarketSnapshot } | null = null;
 let inflight: Promise<MarketSnapshot> | null = null;
 
 export async function fetchSolanaPitSnapshot(mode: PitMode): Promise<MarketSnapshot> {
-  if (mode === "replay-pump") return { ...PUMP_FIXTURE, source: "fixture" };
+  if (mode === "replay-pump") return { ...PUMP_FIXTURE, source: "fixture", catalysts: sampleCatalysts() };
   if (mode === "replay-rug") return { ...RUG_FIXTURE, source: "fixture" };
 
   if (cache && Date.now() - cache.at < TTL) return { ...cache.snap, source: "cache" };
@@ -504,7 +507,7 @@ export async function fetchSolanaPitSnapshot(mode: PitMode): Promise<MarketSnaps
   } catch (err) {
     console.warn("[coingecko] live snapshot failed:", (err as Error).message);
     if (cache) return { ...cache.snap, source: "stale" };
-    return { ...PUMP_FIXTURE, mode: "live", source: "fixture" };
+    return { ...PUMP_FIXTURE, mode: "live", source: "fixture", catalysts: sampleCatalysts() };
   }
 }
 

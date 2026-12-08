@@ -1,5 +1,6 @@
 import { dirname, join } from "node:path";
 import { think } from "./brain.js";
+import { catalystsNow } from "./newsRadar.js";
 import { fetchCandles, fetchSolanaPitSnapshot, fetchTokenPrices, fetchWhaleBuys, fetchWhalePools } from "./coingecko.js";
 import type { BrainContext } from "./brain.js";
 import { HouseAgent } from "./house.js";
@@ -31,7 +32,8 @@ async function withWhales(snap: Awaited<ReturnType<typeof fetchSolanaPitSnapshot
 const liveDeps = (): HouseDeps => ({
   pulse: async (ctx) => {
     const snap = await fetchSolanaPitSnapshot("live");
-    return think(snap, await withWhales(snap, ctx));
+    // news is read from memory (refreshed in the background), so it never slows a scan
+    return think(snap, { ...(await withWhales(snap, ctx)), catalysts: snap.source === "fixture" ? undefined : catalystsNow() });
   },
   prices: fetchTokenPrices,
   candles: fetchCandles,

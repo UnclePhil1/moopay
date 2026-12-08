@@ -9,7 +9,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { FloorPulse, TapeItem } from "../../server/brain";
-import { fmtX } from "../../shared/strategy";
+import { fmtX, stopLossFor } from "../../shared/strategy";
+import TierChips from "./TierChips";
 import { askConfirm } from "./ConfirmHost";
 import { moopitApi } from "../lib/apiConfig";
 import { BE_LOCK_PCT, CLOSE_LABEL, dcaPending, pnlPct, trailActive, useVault, type ClosedTrade, type PitSetupConfig, type VaultState } from "../lib/agentVault";
@@ -31,6 +32,24 @@ const pill =
 // ---------------------------------------------------------------------------
 // Top zone: ticker (row 1) + title/funnel and controls (row 2)
 // ---------------------------------------------------------------------------
+
+/** The headline Macro is reading, rotating through the freshest few. */
+function NewsPillView({ news }: { news: NonNullable<FloorPulse["news"]> }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (news.length < 2) return;
+    const t = setInterval(() => setI((x) => x + 1), 7000);
+    return () => clearInterval(t);
+  }, [news.length]);
+  const n = news[i % news.length]!;
+  return (
+    <span className="hidden max-w-[34%] shrink-0 items-center gap-1.5 border-l border-white/10 px-3 font-mono text-[10px] text-sky-300 lg:flex" title={`${n.source}${n.ageMin != null ? ` · ${n.ageMin}m ago` : ""}: ${n.headline}`} aria-live="polite">
+      <span className="font-bold tracking-wider">NEWS RADAR:</span>
+      <span className="truncate text-slate-300">{n.headline}</span>
+      {n.ageMin != null && <span className="shrink-0 text-slate-500">{n.ageMin}m</span>}
+    </span>
+  );
+}
 
 function Ticker({ tape, pulse, error }: { tape: TapeItem[]; pulse: FloorPulse | null; error: string | null }) {
   const row = (k: string) =>
@@ -60,6 +79,7 @@ function Ticker({ tape, pulse, error }: { tape: TapeItem[]; pulse: FloorPulse | 
         )}
         <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[#0B0E14] to-transparent" />
       </div>
+      {pulse?.news?.length ? <NewsPillView news={pulse.news} /> : null}
       <span className="hidden shrink-0 items-center gap-1.5 px-3 font-mono text-[10px] text-slate-500 md:flex">
         <span className={`h-1.5 w-1.5 rounded-full ${error ? "bg-red-500" : status === "STALE" ? "bg-amber-400" : "bg-emerald-400 shadow-[0_0_6px_#10b981]"}`} />
         {status}
@@ -331,13 +351,13 @@ function PositionsDrawer({ vault, onClose, onShare }: { vault: VaultState; onClo
             const cfg = vault.setup;
             const pct = pnlPct(p);
             const tp = cfg.takeProfitPct;
-            const sl = cfg.stopLossPct;
+            const sl = stopLossFor(p, cfg);
             const range = tp + sl;
             const zero = (sl / range) * 100;
             const width = (Math.min(Math.abs(pct), pct >= 0 ? tp : sl) / range) * 100;
             const trail = trailActive(p, cfg);
             const badges = [
-              cfg.dcaEnabled && { text: `DCA ${p.rebuyCount}/${cfg.maxRebuysPerToken}`, cls: "border-sky-400/50 text-sky-200" },
+              cfg.dcaEnabled && p.sizeTier !== "SCOUT" && { text: `DCA ${p.rebuyCount}/${cfg.maxRebuysPerToken}`, cls: "border-sky-400/50 text-sky-200" },
               (p.breakEvenLocked || trail) && { text: "BE LOCKED", cls: "border-amber-400/60 text-amber-200" },
               trail && { text: "TRAIL ACTIVE", cls: "border-emerald-400/60 text-emerald-200" },
               cfg.dcaEnabled && !dcaPending(p, cfg) && !(p.breakEvenLocked || trail) && { text: "SL ARMED", cls: "border-red-400/50 text-red-200" },
@@ -354,6 +374,12 @@ function PositionsDrawer({ vault, onClose, onShare }: { vault: VaultState; onClo
                     {pct.toFixed(1)}%
                   </span>
                 </div>
+                {(p.sizeTier || p.newsHeadline) && (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1 font-mono text-[9px] font-bold tracking-wider">
+                    <TierChips tier={p.sizeTier} news={!!p.newsHeadline} />
+                    {p.newsHeadline && <span className="min-w-0 truncate font-sans text-[10px] font-normal tracking-normal text-slate-400" title={p.newsHeadline}>{p.newsHeadline}</span>}
+                  </div>
+                )}
                 {badges.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1">
                     {badges.map((b) => (
