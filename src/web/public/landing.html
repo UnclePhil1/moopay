@@ -39,7 +39,11 @@
   .logo { display:flex; align-items:center; gap:10px; font:800 16px var(--sans); letter-spacing:-.02em; }
   .logo img { height:22px; width:auto; display:block; }
   .top nav { display:flex; gap:24px; color:var(--mute); }
+  .top nav { align-items:center; }
   .top nav a:hover { color:var(--fg); }
+  .top nav a.navbtn { background:var(--fg); color:#0a0a0a; padding:6px 14px; border:1px solid var(--fg); text-transform:uppercase; transition:background .2s, color .2s; }
+  .top nav a.navbtn:hover, .top nav a.navbtn:focus-visible { background:#0a0a0a; color:var(--fg); outline:none; }
+  .art img.shot { width:min(100%, 560px); height:auto; display:block; border:1px solid #0a0a0a; }
   .hero { flex:1; display:flex; flex-direction:column; justify-content:center; padding:0 48px; }
   .tag { align-self:flex-start; background:var(--fg); color:#0a0a0a; padding:2px 6px; font-size:11px; text-transform:uppercase; }
   h1 { margin:20px 0 0; font:800 clamp(34px, 5.4vw, 76px)/1 var(--sans); letter-spacing:-.04em; text-transform:uppercase; display:flex; flex-direction:column; align-items:flex-start; }
@@ -102,7 +106,7 @@
   <section class="left">
     <div class="top">
       <a class="logo" href="/?home" aria-label="moo pay"><img src="/app/assets/moopay-logo.png" alt="moo pay"></a>
-      <nav><a href="/docs">Docs</a><a href="/moopit">MooPit &#9889;</a><a href="/agent">Connect</a></nav>
+      <nav><a class="navbtn" href="/moopit">MooPit</a><a href="/docs">Docs</a><a href="/agent">Connect</a></nav>
     </div>
     <div class="hero">
       <span class="tag">AI money agent</span>
@@ -123,7 +127,7 @@
     { t: "Security", p: "Daily caps, new-recipient limits and approvals are enforced by the server. The AI cannot override them.", c: [[1,0],[0,1],[1,1],[2,1],[1,2]], d: [[1,1]] },
     { t: "Any chain", p: "Send to Bitcoin, Solana, Ethereum and NEAR. Pay from many other chains. You send one asset and the receiver gets another.", c: [[0,0],[1,0],[2,0],[0,1],[2,1],[0,2],[1,2],[2,2]], d: [[0,0],[2,0],[0,2],[2,2]] },
     { t: "Stake on Rhea", p: "Stake NEAR on Rhea with any asset you hold. Tell the agent how much, and it does the rest.", c: [[0,2],[1,2],[1,1],[2,1],[2,0]], d: [[0,2],[1,1],[2,0]] },
-    { t: "MooPit trading floor", p: "Four AI traders watch live Solana pools on CoinGecko data. Your own agent trades paper money around the clock, saved to your account. No key, no real funds.", c: [[0,2],[1,1],[1,2],[2,0],[2,1],[2,2]], d: [[0,2],[1,1],[2,0]] },
+    { img: "/app/assets/moopit-floor.png", alt: "The MooPit trading floor: four AI traders on an isometric floor, with Ironclad blocking a rug", t: "MooPit trading floor", p: "Four AI traders watch live Solana pools on CoinGecko data. Your own agent trades paper money around the clock, saved to your account. No key, no real funds.", c: [[0,2],[1,1],[1,2],[2,0],[2,1],[2,2]], d: [[0,2],[1,1],[2,0]] },
     { t: "Always yours", p: "Only a small float stays in the account. The rest goes to your own wallet. Withdraw or export the key any time.", c: [[0,0],[0,1],[0,2],[1,2],[2,2]], d: [[0,0],[2,2]] },
   ];
   const ARROW = '<svg viewBox="0 0 24 24"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>';
@@ -142,7 +146,7 @@
   const art = (s) => { const u = 60; return '<svg viewBox="0 0 ' + 3 * u + " " + 3 * u + '" aria-hidden="true">' + s.c.map(([x, y]) => '<rect x="' + x * u + '" y="' + y * u + '" width="' + u + '" height="' + u + '"/>').join("") + s.d.map(([x, y]) => '<circle cx="' + x * u + '" cy="' + y * u + '" r="3"/>').join("") + "</svg>"; };
   const right = document.getElementById("right"), dots = document.getElementById("dots");
   SLIDES.forEach((s, i) => {
-    right.insertAdjacentHTML("beforeend", '<article class="slide"><div class="art">' + (s.anim ? STAGE : art(s)) + "</div><h2>" + s.t + "</h2><p>" + s.p + "</p></article>");
+    right.insertAdjacentHTML("beforeend", '<article class="slide"><div class="art">' + (s.anim ? STAGE : s.img ? '<img class="shot" src="' + s.img + '" alt="' + s.alt + '">' : art(s)) + "</div><h2>" + s.t + "</h2><p>" + s.p + "</p></article>");
     const b = document.createElement("button"); b.textContent = i + 1; b.setAttribute("aria-label", s.t); b.onclick = () => go(i); dots.append(b);
   });
   const slides = [...right.querySelectorAll(".slide")], btns = [...dots.children];

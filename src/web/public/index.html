@@ -31,6 +31,7 @@
   header img { height:22px; }
   .spacer { flex:1; }
   .back { display:inline-flex; align-items:center; gap:4px; color:var(--muted); text-decoration:none; font-size:13.5px; padding:6px; margin-left:-6px; border-radius:10px; } .back:hover { color:#f4efe6; background:rgba(244,239,230,.07); }
+  .trymp { background:#f4efe6; color:#0a0a0a; font-size:13px; font-weight:600; text-decoration:none; padding:6px 12px; border-radius:8px; white-space:nowrap; } .trymp:hover { background:#fff; }
   .how { color:var(--muted); font-size:13.5px; text-decoration:none; } .how:hover { color:#f4efe6; } .how { display:inline-flex; align-items:center; } .how .ico { display:none; }
   .pill[hidden] { display:none; }
   .pill { display:inline-flex; align-items:center; gap:8px; padding:5px 12px; border:1px solid var(--line); border-radius:999px; font-size:12.5px; color:var(--muted); }
@@ -164,6 +165,7 @@
     <img src="/app/assets/moopay-logo.png" alt="MooPay">
     <span class="spacer"></span>
     <div id="vlang" translate="no"></div>
+    <a class="trymp" href="/moopit">Try MooPit</a>
     <a class="how" href="/docs" target="_blank" rel="noopener" aria-label="How it works" title="How it works"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span class="txt">How it works</span></a>
     <span class="pill" id="nohist" hidden title="Your chat is not saved. Type /history to change that">Chat not saved</span>
     <span class="pill" id="frozen" hidden title="Nothing can leave this account. Type /unfreeze to lift it">Frozen</span>
