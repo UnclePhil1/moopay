@@ -4,6 +4,7 @@
  * at real Jupiter quotes, marks positions to CoinGecko prices, and exits on the strategy's rules.
  * Every call, fill and exit goes to a public ledger. State survives a restart.
  */
+import { activeRules, type CustomAgentDesk } from "../shared/customDesk.js";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { BrainContext, FloorPulse } from "./brain.js";
@@ -17,7 +18,9 @@ import {
   acceptPrice,
   exitFor,
   fmtX,
+  costBasisSol,
   dcaPending,
+  partialDue,
   pnlPct,
   sanitizeSetup,
   sizeForTier,
@@ -97,6 +100,8 @@ export interface HouseSnapshot {
   lastError: string | null;
   scanMs: number;
   tickMs: number;
+  /** All realized profit and loss in SOL, exact: cash plus the cost of open positions minus the starting stake. Independent of how many closed trades are listed. */
+  realizedSol: number;
 }
 
 /** Endpoints a CoinGecko-sourced call rests on (see coingecko.ts). */
@@ -154,11 +159,25 @@ export class HouseAgent {
   /** Saves the member's rules. A timed session starts counting now; the agent keeps trading unless the timer is set. */
   setSetup(cfg: Partial<PitSetupConfig>): PitSetupConfig {
     const clean = sanitizeSetup(cfg);
+    // the trial clock belongs to the server: a browser can switch the desk on or off but never move its launch time
+    if (clean.customDesk) clean.customDesk = { ...clean.customDesk, activatedAt: this.setup.customDesk?.activatedAt ?? this.deps.now() };
     this.state.setup = clean;
     this.state.sessionEndsAt = clean.sessionDurationMinutes > 0 ? this.deps.now() + clean.sessionDurationMinutes * 60_000 : undefined;
     this.state.paused = false;
     this.save();
     return clean;
+  }
+
+  /** Launches, switches or removes the Custom Agent Desk without touching the rest of the setup. The launch time is set once and never moved. */
+  setDesk(change: { launch: CustomAgentDesk } | { active: boolean }): PitSetupConfig | undefined {
+    const cur = this.setup, prev = cur.customDesk;
+    let next: CustomAgentDesk | undefined;
+    if ("launch" in change) next = { ...change.launch, activatedAt: prev?.activatedAt ?? change.launch.activatedAt };
+    else if (prev) next = { ...prev, isActive: change.active };
+    else return undefined;
+    this.state.setup = sanitizeSetup({ ...cur, customDesk: next });
+    this.save();
+    return this.state.setup;
   }
 
   /** Back to a fresh 10 SOL vault, keeping the member's rules. Open positions are dropped (paper only). */
@@ -215,6 +234,11 @@ export class HouseAgent {
     this.state.ledger = [{ ...e, id: `${at}:${this.seq++}`, at }, ...this.state.ledger].slice(0, LEDGER_CAP);
   }
 
+  /** Realized PnL over the vault's whole life, including SOL banked by moonbag sales on positions still open. */
+  realizedSol(): number {
+    return r6(this.state.sol + this.state.positions.reduce((s, p) => s + p.totalSolInvested, 0) - this.state.startSol);
+  }
+
   /** Cash plus every open position at its last mark. */
   equitySol(): number {
     return r6(this.state.sol + this.state.positions.reduce((s, p) => s + p.totalSolInvested * (p.avgEntryPriceUsd > 0 ? p.lastPriceUsd / p.avgEntryPriceUsd : 1), 0));
@@ -244,7 +268,14 @@ export class HouseAgent {
       whales: this.setup.trackedWhales,
       whaleMirror: this.setup.whaleMirrorEnabled && this.setup.trackedWhales.length > 0,
       allowScout: this.setup.allowScoutProbes,
+      desk: activeRules(this.setup.customDesk, "paper", this.deps.now()),
     };
+  }
+
+  /** The member's setup with the running desk's exit overrides (break-even trigger) applied; the stored setup is untouched. */
+  private effective(): PitSetupConfig {
+    const cfg = this.setup, r = activeRules(cfg.customDesk, "paper", this.deps.now());
+    return r?.breakEvenPct ? { ...cfg, breakEvenTriggerPct: r.breakEvenPct } : cfg;
   }
 
   // ---- trading -----------------------------------------------------------
@@ -268,7 +299,7 @@ export class HouseAgent {
     const normal = cfg.executionMode === "CUSTOM"
       ? (cfg.buySizeType === "SOL" ? cfg.buySizeValue : Math.round(s.sol * (cfg.buySizeValue / 100) * 1e4) / 1e4)
       : Math.round(s.sol * (Math.min(20, Math.max(5, o.allocationPct)) / 100) * 1e4) / 1e4;
-    const size = sizeForTier(normal, tier);
+    const size = sizeForTier(normal, tier, activeRules(cfg.customDesk, "paper", this.deps.now())?.scoutPct ? activeRules(cfg.customDesk, "paper", this.deps.now())!.scoutPct! / 100 : undefined);
     if (size < 0.001 || size > s.sol) return refuse("Vault has no cash for this entry");
     try {
       const quote = await this.deps.buyQuote(o.tokenAddress, size);
@@ -310,14 +341,38 @@ export class HouseAgent {
     } catch { exhaust(); }
   }
 
+  /** Moonbag: sell part of a winner, bank the SOL, and let the rest ride on the tighter trail. A failed quote leaves the position as it was. */
+  private async partialSell(p: Position): Promise<void> {
+    const s = this.state, cfg = this.setup;
+    try {
+      const total = BigInt(p.tokenAtomic);
+      const sellAtomic = (total * BigInt(cfg.partialSellPct)) / BigInt(100);
+      if (sellAtomic <= BigInt(0) || sellAtomic >= total) return;
+      const quote = await this.deps.sellQuote(p.tokenAddress, sellAtomic.toString(), SELL_ALL_SLIPPAGE_BPS);
+      const received = Number(quote.outAmount) / LAMPORTS_PER_SOL;
+      const share = cfg.partialSellPct / 100;
+      const cost = r6(p.totalSolInvested * share);
+      s.sol = r6(s.sol + received);
+      s.positions = s.positions.map((x) => (x.id === p.id ? {
+        ...p, tokenAtomic: (total - sellAtomic).toString(), totalSolInvested: r6(p.totalSolInvested - cost), partialTaken: true,
+        bankedSol: r6((p.bankedSol ?? 0) + received), bankedCostSol: r6((p.bankedCostSol ?? 0) + cost), highestPriceUsd: Math.max(p.highestPriceUsd, p.lastPriceUsd), breakEvenLocked: true,
+      } : x));
+      this.log({ kind: "sell", symbol: p.symbol, tokenAddress: p.tokenAddress, sol: received, pnlPct: cost > 0 ? (received / cost - 1) * 100 : 0, text: `Moonbag: sold ${cfg.partialSellPct}% of ${p.symbol} at +${pnlPct(p).toFixed(0)}% for ${received.toFixed(4)} SOL. The rest rides with a -${cfg.moonbagTrailPct}% trail.` });
+    } catch (e) {
+      this.lastError = `${p.symbol}: ${(e instanceof Error ? e.message : "partial sale failed").slice(0, 120)}`;
+    }
+  }
+
   private async sell(p: Position, reason: CloseReason): Promise<void> {
     const s = this.state;
     try {
       const quote = await this.deps.sellQuote(p.tokenAddress, p.tokenAtomic, SELL_ALL_SLIPPAGE_BPS);
       const received = Number(quote.outAmount) / LAMPORTS_PER_SOL;
+      // a moonbag position has already banked part of its SOL: the trade's result is everything received over everything put in
+      const spent = costBasisSol(p), total = received + (p.bankedSol ?? 0);
       const closed: ClosedTrade = {
-        id: p.id, mode: "paper", symbol: p.symbol, tokenAddress: p.tokenAddress, solSpent: p.totalSolInvested, solReceived: received,
-        pnlSol: received - p.totalSolInvested, pnlPct: p.totalSolInvested > 0 ? (received / p.totalSolInvested - 1) * 100 : 0, reason, rebuys: p.rebuyCount, closedAt: this.deps.now(),
+        id: p.id, mode: "paper", symbol: p.symbol, tokenAddress: p.tokenAddress, solSpent: spent, solReceived: total,
+        pnlSol: total - spent, pnlPct: spent > 0 ? (total / spent - 1) * 100 : 0, reason, rebuys: p.rebuyCount, closedAt: this.deps.now(),
         openedAt: p.openedAt, entryPriceUsd: p.entryPriceUsd ?? p.avgEntryPriceUsd, exitPriceUsd: p.lastPriceUsd, entryFdvUsd: p.entryFdvUsd, leadAgent: p.leadAgent,
         ...(p.sizeTier ? { sizeTier: p.sizeTier } : {}), ...(p.newsHeadline ? { newsHeadline: p.newsHeadline } : {}),
       };
@@ -328,7 +383,7 @@ export class HouseAgent {
       // a stopped-out token stays blocked for hours, not the usual cooldown: the same name was bought and stopped out repeatedly
       const at = reason === "SL" ? now + Math.max(0, SL_COOLDOWN_MS - this.setup.tokenCooldownMinutes * 60_000) : now;
       s.cooldowns = { ...this.activeCooldowns(), [p.tokenAddress]: at, [symKey(p.symbol)]: at };
-      this.log({ kind: "sell", symbol: p.symbol, tokenAddress: p.tokenAddress, sol: received, pnlPct: closed.pnlPct, reason, text: `Sold ${p.symbol} (${reason}) for ${received.toFixed(4)} SOL, ${closed.pnlPct >= 0 ? "+" : ""}${closed.pnlPct.toFixed(1)}%` });
+      this.log({ kind: "sell", symbol: p.symbol, tokenAddress: p.tokenAddress, sol: received, pnlPct: closed.pnlPct, reason, text: `Sold ${p.symbol} (${reason}) for ${received.toFixed(4)} SOL${p.bankedSol ? ` (+${p.bankedSol.toFixed(4)} banked earlier)` : ""}, ${closed.pnlPct >= 0 ? "+" : ""}${closed.pnlPct.toFixed(1)}% overall` });
     } catch (e) {
       // no route usually means the liquidity is gone: keep the position and try again next tick
       this.lastError = `${p.symbol}: ${(e instanceof Error ? e.message : "sell failed").slice(0, 120)}`;
@@ -344,6 +399,7 @@ export class HouseAgent {
     try {
       const s = this.state;
       if (s.positions.length) {
+        const eff = this.effective();
         const prices = await this.deps.prices([...new Set(s.positions.map((p) => p.tokenAddress))]);
         s.positions = s.positions.map((p) => {
           const px = prices[p.tokenAddress];
@@ -352,12 +408,13 @@ export class HouseAgent {
           if (chk.pending) this.pendingPx.set(p.tokenAddress, chk.pending); else this.pendingPx.delete(p.tokenAddress);
           if (!chk.accept) { prices[p.tokenAddress] = 0; return p; }
           const next = { ...p, lastPriceUsd: px, highestPriceUsd: Math.max(p.highestPriceUsd, px) };
-          return { ...next, breakEvenLocked: next.breakEvenLocked || pnlPct(next) >= this.setup.breakEvenTriggerPct };
+          return { ...next, breakEvenLocked: next.breakEvenLocked || pnlPct(next) >= eff.breakEvenTriggerPct };
         });
         for (const p of [...s.positions]) {
           if (!((prices[p.tokenAddress] ?? 0) > 0)) continue;
-          const exit = exitFor(p, this.setup, !s.paused);
+          const exit = exitFor(p, eff, !s.paused);
           if (exit) { await this.sell(p, exit); continue; }
+          if (partialDue(p, eff)) { await this.partialSell(p); continue; }
           if (!dcaPending(p, this.setup, !s.paused) || p.breakEvenLocked) continue;
           // measured from the average entry, the same basis as the stop loss; the trigger is at most half the stop loss
           const drop = -pnlPct(p);
@@ -429,7 +486,7 @@ export class HouseAgent {
   snapshot(): HouseSnapshot {
     return {
       state: { ...this.state, closed: this.withOpenedAt() }, setup: this.setup, running: this.timers.length > 0, equitySol: this.equitySol(), lastPulse: this.lastPulse,
-      lastScanAt: this.lastScanAt, lastTickAt: this.lastTickAt, lastError: this.lastError, scanMs: this.scanMs, tickMs: this.tickMs,
+      lastScanAt: this.lastScanAt, lastTickAt: this.lastTickAt, lastError: this.lastError, scanMs: this.scanMs, tickMs: this.tickMs, realizedSol: this.realizedSol(),
     };
   }
 }

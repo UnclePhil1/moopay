@@ -1,3 +1,4 @@
+import { cleanPump } from "./_moopit-helpers.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -15,7 +16,7 @@ import { join } from "node:path";
 
 const quote = (out: string) => ({ inputMint: "", outputMint: "", inAmount: "0", outAmount: out, otherAmountThreshold: "0", slippageBps: 300, priceImpactPct: "0.001" });
 const deps = (): HouseDeps => ({
-  pulse: async (ctx) => ({ ...(await think(await fetchSolanaPitSnapshot("replay-pump"), ctx)), source: "live" }),
+  pulse: async (ctx) => ({ ...(await think(await cleanPump(), ctx)), source: "live" }),
   prices: async () => ({}),
   buyQuote: async () => quote("5000000000"),
   sellQuote: async () => quote("1000000000"),

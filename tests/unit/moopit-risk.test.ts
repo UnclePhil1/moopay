@@ -1,3 +1,4 @@
+import { cleanPump } from "./_moopit-helpers.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { think } from "../../src/features/moopit/server/brain.js";
@@ -10,7 +11,7 @@ function rig() {
   let t = 1_800_000_000_000;
   let prices: Record<string, number> = {};
   const deps: HouseDeps = {
-    pulse: async (ctx) => ({ ...(await think(await fetchSolanaPitSnapshot("replay-pump"), ctx)), source: "live" }),
+    pulse: async (ctx) => ({ ...(await think(await cleanPump(), ctx)), source: "live" }),
     prices: async () => prices,
     buyQuote: async () => quote("5000000000"),
     sellQuote: async (_m, atomic) => quote(String(Math.round(Number(atomic) * 0.0002))),
@@ -31,13 +32,14 @@ test("dip rebuys are off by default", () => {
 
 test("the stop loss always closes the trade, even with rebuys still owed", () => {
   const dca = { ...DEFAULT_SETUP, dcaEnabled: true };
-  assert.equal(exitFor(pos({ lastPriceUsd: 0.81 }), DEFAULT_SETUP, true), "SL");
-  assert.equal(exitFor(pos({ lastPriceUsd: 0.81 }), dca, true), "SL", "pending rebuys do not hold the stop back");
-  assert.equal(exitFor(pos({ lastPriceUsd: 0.9 }), dca, true), null, "above the stop it holds");
+  assert.equal(exitFor(pos({ lastPriceUsd: 0.77 }), DEFAULT_SETUP, true), "SL");
+  assert.equal(exitFor(pos({ lastPriceUsd: 0.77 }), dca, true), "SL", "pending rebuys do not hold the stop back");
+  assert.equal(exitFor(pos({ lastPriceUsd: 0.85 }), dca, true), null, "above the stop it holds");
 });
 
 test("a rebuy trigger can never be deeper than half of the stop loss", () => {
-  assert.equal(DEFAULT_SETUP.dcaTriggerDropPct, 9);
+  assert.equal(DEFAULT_SETUP.dcaTriggerDropPct, 11);
+  assert.equal(DEFAULT_SETUP.stopLossPct, 22);
   assert.equal(sanitizeSetup({ stopLossPct: 18, dcaTriggerDropPct: 25 }).dcaTriggerDropPct, 9);
   assert.equal(sanitizeSetup({ stopLossPct: 18, dcaTriggerDropPct: 4.5 }).dcaTriggerDropPct, 4.5);
   assert.equal(sanitizeSetup({ stopLossPct: 30, dcaTriggerDropPct: 15 }).dcaTriggerDropPct, 15);
@@ -47,18 +49,18 @@ test("a rebuy trigger can never be deeper than half of the stop loss", () => {
 test("rebuys happen half way to the stop loss and never at or past it", async () => {
   const { agent, setPrices, advance } = rig();
   await agent.scan();
-  agent.setSetup({ ...DEFAULT_SETUP, dcaEnabled: true, allowScoutProbes: false }); // stop loss 18%, rebuy trigger 9%
+  agent.setSetup({ ...DEFAULT_SETUP, dcaEnabled: true, allowScoutProbes: false }); // stop loss 22%, rebuy trigger 11%
   const p = agent.state.positions[0]!;
   setPrices({ [p.tokenAddress]: p.avgEntryPriceUsd * 0.95 });
   advance(10_000); await agent.tick();
   assert.equal(agent.state.positions[0]!.rebuyCount, 0, "-5% is above the trigger");
-  setPrices({ [p.tokenAddress]: p.avgEntryPriceUsd * 0.9 });
+  setPrices({ [p.tokenAddress]: p.avgEntryPriceUsd * 0.88 });
   advance(10_000); await agent.tick();
-  assert.equal(agent.state.positions[0]!.rebuyCount, 1, "-10% is past the half-way trigger");
+  assert.equal(agent.state.positions[0]!.rebuyCount, 1, "-12% is past the half-way trigger");
   const avg = agent.state.positions[0]!.avgEntryPriceUsd;
-  setPrices({ [p.tokenAddress]: avg * 0.8 });
+  setPrices({ [p.tokenAddress]: avg * 0.75 });
   advance(10_000); await agent.tick();
-  assert.equal(agent.state.positions.length, 0, "-20% hit the stop loss: closed");
+  assert.equal(agent.state.positions.length, 0, "-25% hit the stop loss: closed");
   assert.equal(agent.state.closed[0]?.reason, "SL");
   assert.equal(agent.state.closed[0]?.rebuys, 1, "no rebuy at or after the stop");
 });

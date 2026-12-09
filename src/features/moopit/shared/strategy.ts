@@ -3,18 +3,21 @@
  * Pure: no storage, no network, no clock, so both sides decide the same way and tests can pin it.
  */
 import type { AgentId, SizeTier } from "./personas.js";
+import { sanitizeDesk, type CustomAgentDesk } from "./customDesk.js";
 
 export const PAPER_START_SOL = 10;
 /** Scout probe: Ironclad lets a mixed-signal pump in at 30% of the normal buy size, with a tighter stop loss and no rebuys. */
 export const SCOUT_SIZE_FRACTION = 0.3;
 export const SCOUT_STOP_LOSS_PCT = 12;
 /** Size of an entry: the normal size, or the scout share of it. */
-export const sizeForTier = (normal: number, tier: SizeTier | undefined): number =>
-  tier === "SCOUT" ? Math.round(normal * SCOUT_SIZE_FRACTION * 1e4) / 1e4 : normal;
+export const sizeForTier = (normal: number, tier: SizeTier | undefined, scoutFraction = SCOUT_SIZE_FRACTION): number =>
+  tier === "SCOUT" ? Math.round(normal * scoutFraction * 1e4) / 1e4 : normal;
 /** Where the stop moves once break-even locks: exit at +2% instead of riding to the stop loss. */
-export const BE_LOCK_PCT = 2;
+export const BE_LOCK_PCT = 3;
 
 export interface PitSetupConfig {
+  /** The trader's own playbook from the MooPay chat (Custom Agent Desk). Absent = the built-in desk. */
+  customDesk?: CustomAgentDesk;
   // 1. Entry & sizing
   /** AGENT_AUTO: the brain sizes each entry (5-20%). CUSTOM: buySize below. */
   executionMode: "AGENT_AUTO" | "CUSTOM";
@@ -42,6 +45,14 @@ export interface PitSetupConfig {
   trackedWhales: TrackedWhale[];
   /** On by default once a wallet is tracked. */
   whaleMirrorEnabled: boolean;
+  // 5b. Moonbag: bank part at a first target, let the rest ride on a tight trail
+  moonbagEnabled: boolean;
+  /** First target, in % over the average entry. */
+  partialTpPct: number;
+  /** Share of the position sold at that target. */
+  partialSellPct: number;
+  /** Trailing drop for what is left after the partial sale. */
+  moonbagTrailPct: number;
   // 6. Ironclad scout probes
   /** Let Ironclad take a 30% scout entry on a risky-but-not-rug pump instead of skipping it. */
   allowScoutProbes: boolean;
@@ -82,13 +93,13 @@ export const DEFAULT_SETUP: PitSetupConfig = {
   buySizeValue: 5,
   maxConcurrentPositions: 3,
   takeProfitPct: 100, // 2x
-  stopLossPct: 18,
-  breakEvenTriggerPct: 20,
+  stopLossPct: 22,
+  breakEvenTriggerPct: 12,
   trailingStopDropPct: 12,
   // off by default: in the first day of paper trading every stop-loss exit had averaged down three times, and the trades
   // that never averaged down made money. Averaging into a falling memecoin adds to the loser.
   dcaEnabled: false,
-  dcaTriggerDropPct: 9, // half of the 18% stop loss
+  dcaTriggerDropPct: 11, // half of the 22% stop loss
   dcaRebuySizeType: "PERCENT",
   dcaRebuySizeValue: 3,
   maxRebuysPerToken: 3,
@@ -96,6 +107,10 @@ export const DEFAULT_SETUP: PitSetupConfig = {
   tokenCooldownMinutes: 30,
   trackedWhales: [],
   whaleMirrorEnabled: true,
+  moonbagEnabled: true,
+  partialTpPct: 35,
+  partialSellPct: 50,
+  moonbagTrailPct: 10,
   allowScoutProbes: true,
 };
 
@@ -135,9 +150,20 @@ export function sanitizeSetup(c: Partial<PitSetupConfig>): PitSetupConfig {
     tokenCooldownMinutes: Math.round(clampNum(c.tokenCooldownMinutes, 0, 24 * 60, D.tokenCooldownMinutes)),
     trackedWhales: sanitizeWhales(c.trackedWhales),
     whaleMirrorEnabled: c.whaleMirrorEnabled ?? D.whaleMirrorEnabled,
+    moonbagEnabled: c.moonbagEnabled ?? D.moonbagEnabled,
+    partialTpPct: r2(clampNum(c.partialTpPct, 5, 500, D.partialTpPct)),
+    partialSellPct: Math.round(clampNum(c.partialSellPct, 10, 90, D.partialSellPct)),
+    moonbagTrailPct: r2(clampNum(c.moonbagTrailPct, 1, 50, D.moonbagTrailPct)),
     allowScoutProbes: c.allowScoutProbes ?? D.allowScoutProbes,
+    ...desk(c.customDesk),
   };
 }
+
+const desk = (v: unknown): { customDesk?: CustomAgentDesk } => {
+  const at = (v as { activatedAt?: unknown } | undefined)?.activatedAt;
+  const d = sanitizeDesk(v, typeof at === "number" && Number.isFinite(at) ? ({ activatedAt: at } as CustomAgentDesk) : undefined);
+  return d ? { customDesk: d } : {};
+};
 
 export type VaultMode = "paper" | "live";
 export type CloseReason = "TP" | "TRAIL" | "BE" | "SL" | "MANUAL" | "SELL_ALL";
@@ -177,6 +203,11 @@ export interface Position {
   entryFdvUsd?: number;
   /** The trader whose call opened it (the Bell executes). */
   leadAgent?: AgentId;
+  /** The moonbag sale happened: part is banked, the rest rides on the tighter trail. */
+  partialTaken?: boolean;
+  /** SOL already received from the partial sale, and the cost basis that went with it. */
+  bankedSol?: number;
+  bankedCostSol?: number;
   /** SCOUT = a 30% probe: tighter stop loss, never rebought. Absent = a full entry. */
   sizeTier?: SizeTier;
   /** The headline that triggered a news-driven entry. */
@@ -231,7 +262,7 @@ export const stopLossFor = (p: Position, cfg: PitSetupConfig): number => (p.size
 
 /** Whether this position can still rebuy (display only: the stop loss never waits for it). `trading` is false while the agent is not allowed to buy. Scouts are never averaged into. */
 export const dcaPending = (p: Position, cfg: PitSetupConfig, trading: boolean) =>
-  cfg.dcaEnabled && p.sizeTier !== "SCOUT" && !p.dcaExhausted && p.rebuyCount < cfg.maxRebuysPerToken && trading;
+  cfg.dcaEnabled && p.sizeTier !== "SCOUT" && !p.partialTaken && !p.dcaExhausted && p.rebuyCount < cfg.maxRebuysPerToken && trading;
 
 
 /**
@@ -245,13 +276,23 @@ export function acceptPrice(prev: number, px: number, pending: number | undefine
   return { accept: false, pending: px };
 }
 
+/** Moonbag: the position just reached its first target and has not been trimmed yet. A full take-profit target at or below it wins instead. */
+export const partialDue = (p: Position, cfg: PitSetupConfig): boolean => {
+  const pnl = pnlPct(p);
+  return cfg.moonbagEnabled && !p.partialTaken && pnl >= cfg.partialTpPct && pnl < cfg.takeProfitPct;
+};
+
+/** Total SOL put in over a position's life, including the part already sold at the moonbag target. */
+export const costBasisSol = (p: Position): number => p.totalSolInvested + (p.bankedCostSol ?? 0);
+
 /** Exit decision for one marked position, or null to hold. */
 export function exitFor(p: Position, cfg: PitSetupConfig, trading: boolean): CloseReason | null {
   const pnl = pnlPct(p);
   if (pnl >= cfg.takeProfitPct) return "TP";
   if (p.breakEvenLocked || peakPnlPct(p) >= cfg.breakEvenTriggerPct) {
     if (pnl <= BE_LOCK_PCT) return "BE";
-    if (p.lastPriceUsd <= p.highestPriceUsd * (1 - cfg.trailingStopDropPct / 100)) return "TRAIL";
+    const trail = p.partialTaken ? cfg.moonbagTrailPct : cfg.trailingStopDropPct;
+    if (p.lastPriceUsd <= p.highestPriceUsd * (1 - trail / 100)) return "TRAIL";
   }
   // the stop loss always closes the trade: rebuys happen before it (at most half way down), never after it
   if (pnl <= -stopLossFor(p, cfg)) return "SL";

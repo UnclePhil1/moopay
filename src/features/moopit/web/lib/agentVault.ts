@@ -100,6 +100,8 @@ export interface VaultState {
   closedCooldowns: Record<string, number>;
   /** True while the page mirrors the server's house agent: read-only, never persisted. */
   remote: boolean;
+  /** Exact realized PnL in SOL from the server (cash + open cost - start). Absent in the browser sandbox. */
+  realizedSol?: number;
 }
 
 const DEFAULT: VaultState = {
@@ -670,6 +672,7 @@ export const trailActive = (p: Position, cfg: PitSetupConfig = state.setup) => t
 export interface HouseMirror {
   state: { sol: number; positions: Position[]; closed: ClosedTrade[]; checked: number; rejected: number; bought: number; sessionEndsAt?: number; paused?: boolean };
   setup: PitSetupConfig;
+  realizedSol?: number;
 }
 
 let stash: VaultState | null = null;
@@ -681,7 +684,7 @@ export function enterHouse(h: HouseMirror) {
   state = {
     ...state, remote: true, mode: "paper", paperSol: h.state.sol, positions: h.state.positions, closed: h.state.closed,
     checkedCount: h.state.checked, rejectedCount: h.state.rejected, boughtCount: h.state.bought, autoTrade: !h.state.paused, setup: sanitizeSetup(h.setup),
-    setupPaused: false, sessionEndsAt: h.state.sessionEndsAt ?? null, busy: null, closedCooldowns: {},
+    setupPaused: false, sessionEndsAt: h.state.sessionEndsAt ?? null, busy: null, closedCooldowns: {}, realizedSol: h.realizedSol,
   };
   listeners.forEach((l) => l());
 }

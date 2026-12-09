@@ -75,6 +75,10 @@ export class MooPitMembers {
     return this.agents.get(id)?.setSetup(cfg);
   }
 
+  setDesk(id: string, change: Parameters<HouseAgent["setDesk"]>[0]): PitSetupConfig | undefined {
+    return this.agents.get(id)?.setDesk(change);
+  }
+
   sellAll(id: string): Promise<{ sold: number; failed: number }> | undefined {
     return this.agents.get(id)?.sellAll();
   }

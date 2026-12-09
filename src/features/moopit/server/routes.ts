@@ -5,6 +5,7 @@ import { catalystsNow } from "./newsRadar.js";
 import { fetchChart, fetchTradeMarkers, fetchSolanaPitSnapshot, fetchTokenPrices, type PitMode } from "./coingecko.js";
 import { SAMPLE_WHALES } from "./fallbackFixtures.js";
 import type { PitSetupConfig } from "../shared/strategy.js";
+import { launchFromText, launchSummary, ONBOARDING_MARKDOWN, STARTER_PROMPT } from "../shared/customDesk.js";
 import { getHouse, getMembers, memberOf } from "./autopilot.js";
 import { buildBuyTransaction, isSolanaAddress } from "../shared/jupiter.js";
 
@@ -147,6 +148,26 @@ async function memberPost(req: IncomingMessage, res: ServerResponse, route: stri
   } catch { if (!res.headersSent) send(res, 500, { error: "Something went wrong" }); }
 }
 
+/** Custom Agent Desk from the MooPay chat or the setup panel: `{ text: "Launch custom desk: ..." }` builds and launches it, `{ active: false }` turns it off. */
+async function deskPost(req: IncomingMessage, res: ServerResponse, m: NonNullable<ReturnType<typeof getMembers>>, id: string, view: () => true): Promise<void> {
+  try {
+    const chunks: Buffer[] = []; let n = 0;
+    for await (const c of req) { n += (c as Buffer).length; if (n > 4096) { send(res, 413, { error: "Too large" }); return; } chunks.push(c as Buffer); }
+    if (!m.has(id) && !m.start(id)) { send(res, 503, { error: "All agent slots are taken right now. Try again later." }); return; }
+    let body: { text?: unknown; active?: unknown } = {};
+    try { body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"); } catch { send(res, 400, { error: "Bad request" }); return; }
+    if (typeof body.text === "string") {
+      const desk = launchFromText(body.text, m.view(id)?.setup.customDesk);
+      if (!desk) { send(res, 400, { error: "Start with “Launch custom desk:” and then your rules." }); return; }
+      const saved = m.setDesk(id, { launch: desk })?.customDesk ?? desk;
+      send(res, 200, { ok: true, desk: saved, summary: launchSummary(saved), signedIn: true, active: true, snapshot: m.view(id) && { ...m.view(id)!, state: { ...m.view(id)!.state, ledger: m.view(id)!.state.ledger.slice(0, 40), closed: m.view(id)!.state.closed.slice(0, 30) } } });
+      return;
+    }
+    if (typeof body.active === "boolean") { if (!m.setDesk(id, { active: body.active })) { send(res, 404, { error: "No custom desk yet. Build one in the MooPay chat." }); return; } view(); return; }
+    send(res, 400, { error: "Bad request" });
+  } catch { if (!res.headersSent) send(res, 500, { error: "Something went wrong" }); }
+}
+
 /** The signed-in member's own agent. The account comes from the same device token the chat page sends; no token, no agent. */
 function me(req: IncomingMessage, res: ServerResponse, route: string): true {
   const m = getMembers();
@@ -157,6 +178,7 @@ function me(req: IncomingMessage, res: ServerResponse, route: string): true {
   if (route === "me" && req.method === "GET") return view();
   if (req.method !== "POST") return send(res, 405, { error: "method not allowed" });
   if (route === "me/start") { if (!m.start(id)) return send(res, 503, { error: "All agent slots are taken right now. Try again later." }); return view(); }
+  if (route === "me/desk") { void deskPost(req, res, m, id, view); return true; }
   if (!m.has(id)) return send(res, 404, { error: "You have no agent yet. Start one first." });
   if (route === "me/pause") m.setPaused(id, true);
   else if (route === "me/resume") m.setPaused(id, false);
@@ -199,6 +221,7 @@ export async function handleMoopit(req: IncomingMessage, res: ServerResponse, ur
     if (req.method === "POST") return blinkTx(req, res, q);
     return send(res, 405, { message: "Method not allowed" }, ACTIONS_CORS);
   }
+  if (route === "desk/info" && req.method === "GET") return send(res, 200, { onboarding: ONBOARDING_MARKDOWN, starter: STARTER_PROMPT });
   if (route === "me" || route.startsWith("me/")) return me(req, res, route);
   if (req.method !== "GET") return send(res, 405, { error: "method not allowed" });
   if (route === "pulse") return pulse(res, q);

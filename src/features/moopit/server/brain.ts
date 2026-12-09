@@ -14,6 +14,7 @@
  *          entries past the vault's concurrent-position limit. Tokens the
  *          vault holds or closed recently never reach stages 2-4 at all.
  */
+import type { DeskRules } from "../shared/customDesk.js";
 import {
   AGENT_CONFIG,
   AGENT_IDS,
@@ -102,6 +103,8 @@ export interface BrainContext {
   catalysts?: CatalystSnapshot;
   /** Ironclad may take a 30% scout probe on a risky pump (SETUP). Default on. */
   allowScout?: boolean;
+  /** The trader's Custom Agent Desk rules, present only while the desk is running (see checkCustomDeskExpiry). They only tighten the floor. */
+  desk?: DeskRules;
 }
 
 export const EMPTY_CONTEXT: BrainContext = { excludeMints: [], excludeSymbols: [], openCount: 0, maxConcurrent: Infinity };
@@ -243,20 +246,58 @@ export function preFilter(pools: PoolSignal[]): Candidate[] {
 // Stage 4: entry gate (anti-top-tick)
 // ---------------------------------------------------------------------------
 
-export const ENTRY_MIN_LIQUIDITY_USD = 20_000;
-export const ENTRY_MAX_TOP10_PCT = 40;
+export const ENTRY_MIN_LIQUIDITY_USD = 25_000;
+export const ENTRY_MAX_TOP10_PCT = 35;
+/** Long-tail only: no majors or stables, nothing past a $25M value, nothing priced like an established coin. */
+export const LONG_TAIL_MAX_FDV_USD = 25_000_000;
+export const LONG_TAIL_MAX_PRICE_USD = 10;
+const LEGACY_SYMBOLS = new Set(["ZEC", "BTC", "ETH", "SOL", "XRP", "USDC", "USDT", "WBTC", "WETH", "WSOL"]);
+/** A 5m candle window worth buying: already moving, not yet exhausted. */
+export const ENTRY_MIN_M5_PCT = 8;
 /** A 5m candle this big is exhaustion: we only have 5m granularity, so there is no "healthy pullback" inside it to wait for. */
-const EXHAUSTION_M5_PCT = 65;
+const EXHAUSTION_M5_PCT = 42;
 const EXHAUSTION_H1_PCT = 250;
-const MIN_BUY_SELL_5M = 1.25;
+const MIN_BUY_SELL_5M = 1.4;
+/** A scout probe is allowed on a softer order-flow read. */
+const SCOUT_BUY_SELL_5M = 1.25;
 
 /** Reasons this pool is not a clean entry right now; empty = OK to buy. */
-export function entryRejections(p: PoolSignal, opts: { skipFlow?: boolean; scout?: boolean; ratio?: number } = {}): string[] {
+const THEME_PATTERNS: Record<string, RegExp | null> = {
+  ai: /\bai|ai\b|agent|gpt|grok|llm|neural/i,
+  dog: /dog|doge|shib|inu\b|pup|woof|bonk/i,
+  cat: /\bcats?\b|kitty|meow|\bpop\b/i,
+  gaming: /game|gaming|play/i,
+  politics: /trump|maga|biden|vote|election|politi/i,
+  defi: /swap|defi|lend|yield|stake/i,
+  meme: null, // the whole long tail is meme territory: the theme adds no filter
+};
+
+/** Custom desk rules on top of the floor: only ever stricter, never looser. */
+function deskRejections(p: PoolSignal, d: DeskRules, o: { whale?: boolean; news?: boolean }): string[] {
   const out: string[] = [];
+  if (d.maxFdvUsd != null && p.fdvUsd > d.maxFdvUsd) out.push(`your desk caps value at ${fmtUsd(d.maxFdvUsd)}, ${p.symbol} is ${fmtUsd(p.fdvUsd)}`);
+  if (d.minLiquidityUsd != null && p.liquidityUsd < d.minLiquidityUsd) out.push(`your desk wants ${fmtUsd(d.minLiquidityUsd)} liquidity, ${p.symbol} has ${fmtUsd(p.liquidityUsd)}`);
+  const top10 = p.risk?.top10HolderPct;
+  if (d.maxTop10Pct != null && top10 != null && top10 > d.maxTop10Pct) out.push(`your desk blocks top 10 above ${d.maxTop10Pct}%, ${p.symbol} is ${Math.round(top10)}%`);
+  if (!o.whale && d.themes?.length) {
+    const pats = d.themes.map((t) => (t in THEME_PATTERNS ? THEME_PATTERNS[t] : undefined)).filter((x) => x !== undefined);
+    const open = pats.length < d.themes.length || pats.some((x) => x === null);
+    if (!open && !pats.some((re) => re && re.test(`${p.name} ${p.symbol}`))) out.push(`${p.symbol} is outside your desk's themes (${d.themes.join(", ")})`);
+  }
+  if (!o.whale && d.newsOnly && !o.news) out.push(`your desk trades news catalysts only, none for ${p.symbol}`);
+  return out;
+}
+
+export function entryRejections(p: PoolSignal, opts: { skipFlow?: boolean; scout?: boolean; ratio?: number; desk?: DeskRules; whale?: boolean; news?: boolean } = {}): string[] {
+  const out: string[] = [];
+  if (LEGACY_SYMBOLS.has(p.symbol.toUpperCase())) out.push(`${p.symbol} is a legacy asset, not a long-tail token`);
+  if (p.fdvUsd > LONG_TAIL_MAX_FDV_USD) out.push(`value ${fmtUsd(p.fdvUsd)} is over the ${fmtUsd(LONG_TAIL_MAX_FDV_USD)} long-tail cap`);
+  if (p.priceUsd > LONG_TAIL_MAX_PRICE_USD) out.push(`price $${p.priceUsd.toFixed(2)} is over $${LONG_TAIL_MAX_PRICE_USD}`);
   if (p.priceChange.m5 > EXHAUSTION_M5_PCT) out.push(`exhaustion candle ${pct(p.priceChange.m5)} in 5m`);
+  else if (!opts.skipFlow && opts.ratio === undefined && p.priceChange.m5 < ENTRY_MIN_M5_PCT) out.push(`5m move ${pct(p.priceChange.m5)} is under +${ENTRY_MIN_M5_PCT}%`);
   if (p.priceChange.h1 > EXHAUSTION_H1_PCT && p.volumeUsd.m5 < p.volumeUsd.h1 / 12)
     out.push(`${pct(p.priceChange.h1)} in 1h on fading 5m volume ${fmtUsd(p.volumeUsd.m5)}`);
-  if (!opts.skipFlow && (!p.txM5 || p.txM5.buys <= p.txM5.sells * (opts.ratio ?? MIN_BUY_SELL_5M)))
+  if (!opts.skipFlow && (!p.txM5 || p.txM5.buys <= p.txM5.sells * (opts.ratio ?? (opts.scout ? SCOUT_BUY_SELL_5M : MIN_BUY_SELL_5M))))
     out.push(p.txM5 ? `5m flow ${p.txM5.buys} buys vs ${p.txM5.sells} sells, no net buyers` : "no 5m order-flow data");
   // a scout probe may go in on thinner, more concentrated pools (the hard rug limits still apply); a full entry may not
   const minLiq = opts.scout ? MIN_LIQUIDITY_USD : ENTRY_MIN_LIQUIDITY_USD;
@@ -265,6 +306,7 @@ export function entryRejections(p: PoolSignal, opts: { skipFlow?: boolean; scout
   const top10 = p.risk?.top10HolderPct;
   if (top10 == null) out.push("top-10 holder share unknown");
   else if (top10 > maxTop10) out.push(`top 10 hold ${Math.round(top10)}%`);
+  if (opts.desk) out.push(...deskRejections(p, opts.desk, { whale: opts.whale, news: opts.news }));
   return out;
 }
 
@@ -284,7 +326,7 @@ function enforceEntryGate(drafts: Draft[], ctx: BrainContext): Draft[] {
       out.push(d);
       continue;
     }
-    const reasons = full ? [`vault full: ${ctx.openCount}/${ctx.maxConcurrent} positions open`] : entryRejections(d.pool, { skipFlow: d.whale, scout: d.sizeTier === "SCOUT", ratio: d.news ? NEWS_NET_BUYER_RATIO : undefined });
+    const reasons = full ? [`vault full: ${ctx.openCount}/${ctx.maxConcurrent} positions open`] : entryRejections(d.pool, { skipFlow: d.whale, scout: d.sizeTier === "SCOUT", ratio: d.news ? NEWS_NET_BUYER_RATIO : undefined, desk: ctx.desk, whale: d.whale, news: !!d.news });
     if (!reasons.length) {
       out.push(d);
       continue;
@@ -461,10 +503,10 @@ export function runRules(snap: MarketSnapshot, cands = preFilter(snap.pools), ct
   // a news-driven entry needs net buyers (5m buys > sells x 1.15), not the stricter general 1.25
   const newsOf = (c: Candidate) => matchCatalyst(c.pool, catalysts, now);
   const newsPick = safe
-    .filter((c) => newsOf(c) && !entryRejections(c.pool, { scout: allowScout, ratio: NEWS_NET_BUYER_RATIO }).length)
+    .filter((c) => newsOf(c) && !entryRejections(c.pool, { scout: allowScout, ratio: NEWS_NET_BUYER_RATIO, desk: ctx?.desk, news: true }).length)
     .sort((a, b) => smartRank(b) - smartRank(a) || (newsOf(a)!.ageMin ?? 0) - (newsOf(b)!.ageMin ?? 0))[0];
   // buy rules pick among clean entries so one exhausted pump can't shadow a good setup; Macro leads a news pool
-  const buyable = safe.filter((c) => c !== newsPick && !entryRejections(c.pool, { scout: allowScout }).length);
+  const buyable = safe.filter((c) => c !== newsPick && !entryRejections(c.pool, { scout: allowScout, desk: ctx?.desk, news: !!newsOf(c) }).length);
   const drafts: Draft[] = [];
 
   if (newsPick) {

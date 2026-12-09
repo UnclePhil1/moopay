@@ -1,3 +1,4 @@
+import { cleanPump } from "./_moopit-helpers.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { think, scoreSmartMoneyFlow, whaleGuard } from "../../src/features/moopit/server/brain.js";
@@ -60,7 +61,7 @@ test("whale buys: net USD per token over 30 minutes, quote assets ignored", () =
 });
 
 test("replay pump with the sample whales: Macro mirrors the whale buy, Ironclad vetoes the wash-traded pool", async () => {
-  const snap = await fetchSolanaPitSnapshot("replay-pump");
+  const snap = await cleanPump();
   const pulse = await think(snap, { excludeMints: [], excludeSymbols: [], openCount: 0, maxConcurrent: 3, whales: SAMPLE_WHALES, whaleMirror: true, allowScout: false });
   const mirror = pulse.events.find((e) => e.badge === "🐋 WHALE MIRROR");
   assert.ok(mirror, "whale mirror callout");
@@ -76,7 +77,7 @@ test("replay pump with the sample whales: Macro mirrors the whale buy, Ironclad 
 });
 
 test("no tracked wallets: no mirror callout, and the smart-money boost still applies to the momentum buy", async () => {
-  const pulse = await think(await fetchSolanaPitSnapshot("replay-pump"), { excludeMints: [], excludeSymbols: [], openCount: 0, maxConcurrent: Infinity, allowScout: false });
+  const pulse = await think(await cleanPump(), { excludeMints: [], excludeSymbols: [], openCount: 0, maxConcurrent: Infinity, allowScout: false });
   assert.ok(!pulse.events.some((e) => e.badge === "🐋 WHALE MIRROR"));
   const buy = pulse.events.find((e) => e.decision === "EXECUTE_BUY");
   assert.ok(buy?.tags?.includes("SMART_MONEY_BACKED"));
@@ -98,7 +99,7 @@ test("whale trap: a tracked whale's buy of a concentrated token is vetoed by Iro
 });
 
 test("mirroring off, or the token already held: no whale call", async () => {
-  const snap = await fetchSolanaPitSnapshot("replay-pump");
+  const snap = await cleanPump();
   const off = await think(snap, { excludeMints: [], excludeSymbols: [], openCount: 0, maxConcurrent: 3, whales: SAMPLE_WHALES, whaleMirror: false });
   assert.ok(!off.events.some((e) => e.badge?.includes("WHALE")));
   const omni = snap.pools.find((p) => p.symbol === "OMNI")!;

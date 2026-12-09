@@ -1,3 +1,4 @@
+import { cleanPump } from "./_moopit-helpers.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -15,7 +16,7 @@ function rig(over: Partial<HouseDeps> & { source?: FloorPulse["source"] } = {}, 
   let t = 1_800_000_000_000;
   let prices: Record<string, number> = {};
   const deps: HouseDeps = {
-    pulse: async (ctx) => ({ ...(await think(await fetchSolanaPitSnapshot("replay-pump"), ctx)), source: over.source ?? "live" }),
+    pulse: async (ctx) => ({ ...(await think(await cleanPump(), ctx)), source: over.source ?? "live" }),
     prices: async () => prices,
     buyQuote: async () => quote("5000000000"),
     sellQuote: async (_m, atomic) => quote(String(Math.round(Number(atomic) * 0.0002))), // 5e9 tokens -> 1 SOL

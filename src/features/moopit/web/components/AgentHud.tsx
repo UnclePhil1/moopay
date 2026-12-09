@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { FloorPulse, TapeItem } from "../../server/brain";
 import { fmtX, stopLossFor } from "../../shared/strategy";
+import { checkCustomDeskExpiry, type CustomAgentDesk } from "../../shared/customDesk";
 import TierChips from "./TierChips";
 import { askConfirm } from "./ConfirmHost";
 import { moopitApi } from "../lib/apiConfig";
@@ -131,6 +132,17 @@ const L = ({ short, long }: { short: string; long: string }) => (
   </>
 );
 
+/** Links into the MooPay chat with the one command it may prefill; shows the trial clock once a desk is running. */
+function DeskPill({ desk }: { desk: CustomAgentDesk | undefined }) {
+  const st = checkCustomDeskExpiry(desk, "paper", Date.now());
+  const label = st.running ? "Custom Desk Active" : "Build Custom Desk";
+  return (
+    <a href={`/agent?prefill=${encodeURIComponent("/custom agent")}`} className={`${pill} shrink-0 border-[#f4efe6] bg-[#f4efe6] text-black hover:bg-white`}>
+      <L short={st.running ? " DESK ON" : " CUSTOM DESK"} long={` ${label}${st.running ? " (Paper · unlimited)" : ""}`} />
+    </a>
+  );
+}
+
 export interface MineHud { active: boolean; paused: boolean; onFund: () => void; onSetup: () => void; onAutoTrade: () => void; onSellAll: () => void }
 
 function TopZone({ view, onView, vault, tape, pulse, error, mine }: { view: "house" | "mine"; onView: (v: "house" | "mine") => void; vault: VaultState; tape: TapeItem[]; pulse: FloorPulse | null; error: string | null; mine: MineHud | undefined }) {
@@ -149,6 +161,9 @@ function TopZone({ view, onView, vault, tape, pulse, error, mine }: { view: "hou
             Trading Floor
           </h1>
           <FunnelPill vault={vault} />
+          {view === "mine" && checkCustomDeskExpiry(vault.setup.customDesk, "paper", Date.now()).running && (
+            <span title={vault.setup.customDesk?.deskName} className="pointer-events-auto rounded-full border border-white/40 bg-white/10 px-2 py-0.5 font-mono text-[10px] font-bold tracking-widest text-white">CUSTOM DESK</span>
+          )}
         </div>
         <div className="flex max-w-full flex-col items-start gap-1 lg:max-w-[600px] lg:items-end">
           <div className="no-scrollbar pointer-events-auto -mx-3 flex max-w-[100vw] flex-nowrap items-center gap-1.5 overflow-x-auto px-3 sm:-mx-6 sm:gap-2 sm:px-6 lg:mx-0 lg:flex-wrap lg:justify-end lg:overflow-visible lg:px-0">
@@ -168,6 +183,7 @@ function TopZone({ view, onView, vault, tape, pulse, error, mine }: { view: "hou
             {own && <button onClick={mine!.onSetup} className={`${pill} shrink-0 border-sky-400/50 bg-sky-400/10 text-sky-200 hover:bg-sky-400/20`}>
               ⚙️ SETUP
             </button>}
+            {own && <DeskPill desk={vault.setup.customDesk} />}
             {own && vault.sessionEndsAt && !mine!.paused && <SessionBadge endsAt={vault.sessionEndsAt} />}
             {own ? (
               <button
@@ -317,10 +333,11 @@ function ChartBg({ token, entry, last, up }: { token: string; entry: number; las
 // Positions & PnL slide-up sheet
 // ---------------------------------------------------------------------------
 
-function PositionsDrawer({ vault, onClose, onShare }: { vault: VaultState; onClose: () => void; onShare: (c: ClosedTrade) => void }) {
+function PositionsDrawer({ vault, onClose, onShare, onReset }: { vault: VaultState; onClose: () => void; onShare: (c: ClosedTrade) => void; onReset?: () => void }) {
   const positions = vault.positions;
   const closed = vault.closed;
-  const realized = closed.reduce((s, c) => s + c.pnlSol, 0);
+  // the server sends the exact figure (cash + open cost - start); the listed trades are only the most recent few
+  const realized = vault.realizedSol ?? closed.reduce((s, c) => s + c.pnlSol, 0);
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-3">
@@ -341,6 +358,14 @@ function PositionsDrawer({ vault, onClose, onShare }: { vault: VaultState; onClo
           <span className="ml-auto whitespace-nowrap tabular-nums">
             REALIZED <span className={realized >= 0 ? "text-emerald-400" : "text-red-400"}>{realized >= 0 ? "+" : ""}{realized.toFixed(4)} SOL</span>
           </span>
+          {onReset && (
+            <button
+              onClick={async () => { if (await askConfirm({ title: "Reset the paper vault?", body: "Your vault goes back to a clean 10.00 SOL. Open positions, the ledger and the realized total are cleared. Your setup is kept.", confirmLabel: "Reset to 10.0 SOL", danger: true })) { onReset(); onClose(); } }}
+              className="whitespace-nowrap rounded border border-red-400/40 px-2 py-0.5 text-red-300 hover:bg-red-400/10"
+            >
+              <span className="sm:hidden">RESET</span><span className="hidden sm:inline">RESET PAPER VAULT (10.0 SOL)</span>
+            </button>
+          )}
           <button onClick={onClose} className="rounded px-1.5 text-base text-slate-400 hover:text-white" aria-label="Close positions">
             ✕
           </button>
@@ -358,6 +383,7 @@ function PositionsDrawer({ vault, onClose, onShare }: { vault: VaultState; onClo
             const trail = trailActive(p, cfg);
             const badges = [
               cfg.dcaEnabled && p.sizeTier !== "SCOUT" && { text: `DCA ${p.rebuyCount}/${cfg.maxRebuysPerToken}`, cls: "border-sky-400/50 text-sky-200" },
+              p.partialTaken && { text: "MOONBAG", cls: "border-violet-400/60 text-violet-200" },
               (p.breakEvenLocked || trail) && { text: "BE LOCKED", cls: "border-amber-400/60 text-amber-200" },
               trail && { text: "TRAIL ACTIVE", cls: "border-emerald-400/60 text-emerald-200" },
               cfg.dcaEnabled && !dcaPending(p, cfg) && !(p.breakEvenLocked || trail) && { text: "SL ARMED", cls: "border-red-400/50 text-red-200" },
@@ -489,7 +515,7 @@ export default function AgentHud({
   return (
     <>
       <TopZone view={view} onView={onView} vault={vault} tape={tape} pulse={pulse} error={error} mine={hud} />
-      <AnimatePresence>{drawerOpen && <PositionsDrawer vault={vault} onClose={onCloseDrawer} onShare={setShareTrade} />}</AnimatePresence>
+      <AnimatePresence>{drawerOpen && <PositionsDrawer vault={vault} onClose={onCloseDrawer} onShare={setShareTrade} onReset={hud?.active ? onReset : undefined} />}</AnimatePresence>
       <AnimatePresence>{fundOpen && <FundModal vault={vault} onClose={() => setFundOpen(false)} onReset={onReset} />}</AnimatePresence>
       <AnimatePresence>
         {setupOpen && (

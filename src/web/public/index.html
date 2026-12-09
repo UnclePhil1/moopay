@@ -430,6 +430,7 @@ function approvalCard(c) {
 let busy = false;
 async function submit(raw) {
   const text = (raw ?? $("input").value).trim(); if (!text || busy) return;
+  if (/^\/custom agent$/i.test(text) || /^launch custom desk\b/i.test(text)) return void customDesk(text);
   $("input").value = ""; $("palette").hidden = true; busy = true; sync(); const um = userMsg(text); work(true, "Thinking");
   const b = agent(); let steps = null; const rows = new Map(); let said = false;
   const dots = h("div", { class: "dots", "aria-label": "Thinking" }, h("i"), h("i"), h("i")); b.append(dots); down();
@@ -464,6 +465,31 @@ async function submit(raw) {
   } catch (err) { dots.remove(); await say(b, err.message || "I couldn't reach the server. Please try again."); }
   finally { dots.remove(); busy = false; cur = null; sync(); work(false); down(); }
 }
+/* Custom Agent Desk: build and launch your own MooPit desk in plain words. Answered here, not by the model. */
+const MP = "/moopit/api/", plain = (t) => t.replace(/\*\*/g, "");
+async function customDesk(text) {
+  $("input").value = ""; $("palette").hidden = true; busy = true; sync(); userMsg(text); work(true, "Building your desk");
+  const b = agent();
+  try {
+    if (/^\/custom agent$/i.test(text)) {
+      const j = await (await fetch(MP + "desk/info")).json();
+      await say(b, plain(j.onboarding));
+      const box = h("div", { class: "xcode", style: "display:block;white-space:pre-wrap;margin:8px 0;padding:10px 12px;border:1px solid var(--line2);border-radius:10px" }, j.starter);
+      b.append(box, h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
+        h("button", { class: "btn ghost", onclick: (e) => copy(j.starter, e.target) }, "Copy"),
+        h("button", { class: "btn", onclick: () => { input.value = j.starter; input.focus(); sync(); } }, "Use this prompt")));
+    } else {
+      const r = await fetch(MP + "me/desk", { method: "POST", headers: { "x-moopay-device": deviceToken(), "content-type": "application/json" }, body: JSON.stringify({ text }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "I couldn't build that desk. Try again.");
+      if (j.signedIn === false) throw new Error("Open your MooPay account first, then send this again.");
+      try { localStorage.setItem("moopay.customDesk", JSON.stringify(j.desk)); } catch {}
+      await say(b, plain(j.summary));
+      b.append(h("a", { class: "btn", href: "/moopit", style: "display:inline-block;text-decoration:none;margin-top:8px" }, "Open My Custom MooPit Floor \u2192"));
+    }
+  } catch (err) { await say(b, err.message || "I couldn't reach MooPit. Please try again."); }
+  finally { busy = false; sync(); work(false); down(); }
+}
 let cur = null;
 async function stop() {
   if (!cur) return;
@@ -484,6 +510,7 @@ async function poll() {
 
 /* shortcuts */
 const COMMANDS = [
+  { name: "/custom agent", desc: "Build your own MooPit trading desk", run: "/custom agent" },
   { name: "/send", desc: "Send to any wallet address", ex: "Send $20 to " },
   { name: "/claim", desc: "Private claim only one wallet can open", ex: "Create a private claim of $20 for " },
   { name: "/account", desc: "Balance and deposit address", run: "Show my account" },
@@ -908,6 +935,10 @@ async function boot() {
   setInterval(() => { if (!busy) void poll(); }, 6000);
 }
 void boot();
+// MooPit's "Build Custom Desk" button lands here with the one command it is allowed to prefill (exactly this text, nothing else)
+try {
+  if (new URLSearchParams(location.search).get("prefill") === "/custom agent") { input.value = "/custom agent"; input.focus(); sync(); history.replaceState(null, "", location.pathname); }
+} catch {}
 </script>
 </body>
 </html>

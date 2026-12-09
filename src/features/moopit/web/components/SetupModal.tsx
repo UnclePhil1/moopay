@@ -5,6 +5,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { MAX_TRACKED_WHALES, MAX_WHALE_LABEL, isWalletAddress, pctToX, xToPct } from "../../shared/strategy";
+import { checkCustomDeskExpiry } from "../../shared/customDesk";
 import { BE_LOCK_PCT, DEFAULT_SETUP, MAX_PER_TRADE_SOL, sanitizeSetup, type PitSetupConfig, type VaultMode } from "../lib/agentVault";
 
 const chip = "rounded-full border px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider transition";
@@ -152,6 +153,40 @@ function WhaleSection({ d, up }: { d: PitSetupConfig; up: <K extends keyof PitSe
   );
 }
 
+/** Active Playbook: the built-in MooPit desk, or the trader's own Custom Agent Desk built in the MooPay chat. */
+function Playbook({ d, mode, setD, onTurnOff }: { d: PitSetupConfig; mode: VaultMode; setD: (f: (x: PitSetupConfig) => PitSetupConfig) => void; onTurnOff: (next: PitSetupConfig) => void }) {
+  const desk = d.customDesk;
+  const st = checkCustomDeskExpiry(desk, mode, Date.now());
+  const custom = !!desk?.isActive;
+  const set = (isActive: boolean) => setD((x) => (x.customDesk ? { ...x, customDesk: { ...x.customDesk, isActive } } : x));
+  return (
+    <section className="rounded-xl border border-white/20 bg-white/[0.04] p-3">
+      <div className="mb-2.5 flex items-baseline gap-2">
+        <h3 className="text-[13px] font-semibold tracking-wide text-slate-100">Active Playbook</h3>
+        {desk && (
+          <span className="ml-auto text-right font-mono text-[10px] font-bold tracking-wider text-white">
+            {mode === "paper" ? "Paper Mode — Free Unlimited" : st.expired ? "TRIAL ENDED" : `${st.daysLeft}d left of 3-day trial`}
+          </span>
+        )}
+      </div>
+      <div className="space-y-2.5">
+        <Row label="DESK">
+          <Toggle value={custom} options={[{ v: false, label: "BUILT-IN MOOPIT DESK" }, { v: true, label: "CUSTOM AGENT DESK" }]} onChange={(v) => (desk ? set(v) : v && (location.href = "/agent?prefill=" + encodeURIComponent("/custom agent")))} />
+        </Row>
+        {desk ? (
+          <>
+            <p className="text-[11px] leading-relaxed text-slate-400"><b className="text-slate-200">{desk.deskName}:</b> {desk.customDirectives}</p>
+            {st.banner && <p className="rounded-lg border border-amber-400/40 bg-amber-400/10 p-2 text-[11px] text-amber-100">{st.banner}</p>}
+            {custom && <button type="button" onClick={() => onTurnOff({ ...d, customDesk: { ...desk, isActive: false } })} className={`${chip} ${off}`}>TURN OFF CUSTOM DESK</button>}
+          </>
+        ) : (
+          <p className="text-[11px] leading-relaxed text-slate-500">Write your own rules for Viper, Ironclad, Macro and The Bell in the MooPay chat. Ironclad's hard floor always stays on. Free and unlimited in Paper Mode, 3 days in Live Mode.</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 const PCT_SIZES = [2, 5, 10];
 const SOL_SIZES = [0.1, 0.25, 0.5];
 
@@ -200,6 +235,7 @@ export default function SetupModal({
         </div>
 
         <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-5">
+          <Playbook d={d} mode={mode} setD={setD} onTurnOff={(next) => onSave(next)} />
           <Section n={1} title="Initial Entry Size" hint={d.executionMode === "AGENT_AUTO" ? "agent sizes 5–20% by confidence" : undefined}>
             <Row label="MODE">
               <Toggle value={d.executionMode} options={[{ v: "AGENT_AUTO", label: "AGENT AUTO" }, { v: "CUSTOM", label: "CUSTOM" }]} onChange={(v) => up("executionMode", v)} />
@@ -274,8 +310,24 @@ export default function SetupModal({
               <Pick value={d.stopLossPct} presets={[12, 18, 25]} fmt={(v) => `-${v}%`} unit="%" onChange={(v) => up("stopLossPct", v)} />
             </Row>
             <Row label="BREAK-EVEN AT">
-              <Pick value={d.breakEvenTriggerPct} presets={[15, 20, 30]} fmt={(v) => `+${v}% → lock +${BE_LOCK_PCT}%`} unit="%" onChange={(v) => up("breakEvenTriggerPct", v)} />
+              <Pick value={d.breakEvenTriggerPct} presets={[12, 20, 30]} fmt={(v) => `+${v}% → lock +${BE_LOCK_PCT}%`} unit="%" onChange={(v) => up("breakEvenTriggerPct", v)} />
             </Row>
+            <Row label="MOONBAG">
+              <Toggle value={d.moonbagEnabled} options={[{ v: true, label: "ON" }, { v: false, label: "OFF" }]} onChange={(v) => up("moonbagEnabled", v)} />
+            </Row>
+            {d.moonbagEnabled && (
+              <>
+                <Row label="BANK AT">
+                  <Pick value={d.partialTpPct} presets={[25, 35, 50]} fmt={(v) => `+${v}%`} unit="%" onChange={(v) => up("partialTpPct", v)} />
+                </Row>
+                <Row label="SELL SHARE">
+                  <Pick value={d.partialSellPct} presets={[33, 50, 75]} fmt={(v) => `${v}%`} unit="%" min={10} onChange={(v) => up("partialSellPct", Math.round(v))} />
+                </Row>
+                <Row label="MOONBAG TRAIL">
+                  <Pick value={d.moonbagTrailPct} presets={[8, 10, 15]} fmt={(v) => `-${v}% from peak`} unit="%" onChange={(v) => up("moonbagTrailPct", v)} />
+                </Row>
+              </>
+            )}
             <Row label="TRAILING DROP">
               <Pick value={d.trailingStopDropPct} presets={[8, 12, 20]} fmt={(v) => `-${v}% from peak`} unit="%" onChange={(v) => up("trailingStopDropPct", v)} />
             </Row>
