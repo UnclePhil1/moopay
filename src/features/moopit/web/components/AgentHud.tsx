@@ -99,7 +99,7 @@ function Ticker({ tape, pulse, error }: { tape: TapeItem[]; pulse: FloorPulse | 
           <circle cx="19.5" cy="12.5" r="3.2" fill="#fff" />
           <circle cx="20" cy="12.5" r="1.6" fill="#0B0E14" />
         </svg>
-        <span className="font-semibold text-slate-200">CoinGecko</span>
+        <span className="font-semibold text-slate-200">CoinGecko API</span>
       </a>
     </div>
   );

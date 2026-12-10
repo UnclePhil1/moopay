@@ -115,6 +115,7 @@ export default function HousePanel({ snap, open, onToggle, title = "AUTOPILOT 24
               <div className="my-2"><Sparkline points={s.equity} /></div>
               <p className="mb-1 font-mono text-[10px] tracking-widest text-slate-500">LEDGER · tap a line for the proof</p>
               <ul>{s.ledger.length ? s.ledger.map((e) => <Row key={e.id} e={e} />) : <li className="text-[11px] text-slate-500">No calls yet. The first scan is under way.</li>}</ul>
+              <p className="mt-2 text-[10px] text-slate-500">Data provided by <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-slate-300 underline">CoinGecko</a></p>
               <p className="mt-2 text-[10px] leading-snug text-slate-600">Paper vault, real Jupiter quotes, no real funds. Not financial advice. {mine ? "Saved to your moopay account." : "Full ledger: /moopit/api/ledger"}</p>
             </>
           ) : null}

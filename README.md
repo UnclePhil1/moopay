@@ -82,6 +82,19 @@ CoinGecko data drives every decision. The server calls the endpoints and keeps t
 - **Solana Actions and Blinks.** `/moopit/api/actions/trade` serves a Blink card for any call. Its POST returns an unsigned Jupiter swap that the visitor's own wallet signs. A call Ironclad blocked is disabled in the card.
 - Mints are validated as base58 addresses on every route. The browser holds no Solana key and signs nothing.
 
+### CoinGecko attribution
+
+Wherever moopit shows CoinGecko data it says so, in the wording of the [attribution guide](https://brand.coingecko.com/resources/attribution-guide):
+
+| Where | What it shows |
+| --- | --- |
+| Floor header (`/moopit`) | "Powered by" the CoinGecko logo and "CoinGecko API", linked to [coingecko.com/en/api](https://www.coingecko.com/en/api) |
+| Ledger (house agent panel) | "Data provided by [CoinGecko](https://www.coingecko.com/)", and each call lists the CoinGecko endpoints behind it |
+| Status pill | "LIVE · CoinGecko", or a warning when the data is stale or captured |
+| Share PnL card | "Powered by CoinGecko" |
+| Landing page | "Data provided by CoinGecko" |
+| Demo video | "Powered by CoinGecko" badge on the floor, and in the closing slate |
+
 ### Risk model
 
 The numbers are meant to be checked, so the rules are fixed and visible.
