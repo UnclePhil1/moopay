@@ -4,7 +4,7 @@ import { builtFile, publicFile } from "../../../config/paths.js";
 import { pageHeaders, walletPageHeaders, withNonce } from "../middleware/security.js";
 
 const PAGES: Record<string, string> = { "/": "landing.html", "/agent": "index.html", "/agent/": "index.html", "/app": "index.html", "/app/": "index.html", "/recover": "recover.html", "/moopit": "moopit.html", "/moopit/": "moopit.html" };
-const IMAGES = new Set(["moopay-logo.png", "moopay-mark.png", "favicon.png", "moopit-icon.png", "moopit-floor.png"]);
+const IMAGES = new Set(["moopay-logo.png", "moopay-mark.png", "favicon.png", "moopit-icon.png", "moopit-floor.png", "coingecko-logo-white.png", "coingecko-icon.png"]);
 /** Bundles esbuild writes into public/dist, and how to label them. */
 export const BUNDLES: Record<string, string> = {
   "pay.js": "text/javascript; charset=utf-8",
