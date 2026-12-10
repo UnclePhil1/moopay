@@ -251,7 +251,13 @@ export const ENTRY_MAX_TOP10_PCT = 35;
 /** Long-tail only: no majors or stables, nothing past a $25M value, nothing priced like an established coin. */
 export const LONG_TAIL_MAX_FDV_USD = 25_000_000;
 export const LONG_TAIL_MAX_PRICE_USD = 10;
-const LEGACY_SYMBOLS = new Set(["ZEC", "BTC", "ETH", "SOL", "XRP", "USDC", "USDT", "WBTC", "WETH", "WSOL"]);
+const LEGACY_SYMBOLS = new Set([
+  "ZEC", "BTC", "ETH", "SOL", "XRP", "USDC", "USDT", "WBTC", "WETH", "WSOL", "HYPE", "BNB", "DOGE", "ADA", "AVAX", "LINK", "TON", "SUI", "TRX", "DOT", "LTC", "BCH",
+  "XMR", "NEAR", "ATOM", "UNI", "AAVE", "JUP", "JTO", "PYTH", "RAY", "JITOSOL", "MSOL", "BSOL", "USDE", "USDS", "PYUSD", "DAI", "CBBTC", "TBTC", "STETH", "WSTETH",
+]);
+
+/** The floor trades the long tail only: no majors, no established assets, nothing priced or valued like one. Applied before anything is scored, shown or bought. */
+export const isLongTail = (p: PoolSignal): boolean => !LEGACY_SYMBOLS.has(p.symbol.toUpperCase()) && !(p.fdvUsd > LONG_TAIL_MAX_FDV_USD) && !(p.priceUsd > LONG_TAIL_MAX_PRICE_USD);
 /** A 5m candle window worth buying: already moving, not yet exhausted. */
 export const ENTRY_MIN_M5_PCT = 8;
 /** A 5m candle this big is exhaustion: we only have 5m granularity, so there is no "healthy pullback" inside it to wait for. */
@@ -692,8 +698,11 @@ export function whaleDrafts(snap: MarketSnapshot, ctx: BrainContext): Draft[] {
 // Entry
 // ---------------------------------------------------------------------------
 
-export async function think(snap: MarketSnapshot, ctx: BrainContext = EMPTY_CONTEXT): Promise<FloorPulse> {
+export async function think(full: MarketSnapshot, fullCtx: BrainContext = EMPTY_CONTEXT): Promise<FloorPulse> {
   const t0 = Date.now();
+  // long tail only: ZEC, HYPE and the other majors never reach the floor, the tape or the buy rules
+  const snap: MarketSnapshot = { ...full, pools: full.pools.filter(isLongTail) };
+  const ctx: BrainContext = fullCtx.whalePools ? { ...fullCtx, whalePools: fullCtx.whalePools.filter(isLongTail) } : fullCtx;
   // held / cooling-down tokens are invisible to both engines: never proposed, never re-bought
   const catalysts = ctx.catalysts ?? snap.catalysts;
   // breaking news spawns copycat tickers: only the canonical pool of a hot ticker may trade

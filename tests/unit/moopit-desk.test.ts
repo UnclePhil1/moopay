@@ -78,3 +78,12 @@ test("setup: the browser can toggle the desk but never move its launch time", as
   assert.ok(agent.context().desk?.maxFdvUsd === 300_000);
   assert.equal(sanitizeDesk({ isActive: true, deskName: "<b>x</b>", customDirectives: "a".repeat(5000), rules: { maxFdvUsd: -1, scoutPct: 99 } })?.customDirectives.length, 600);
 });
+
+test("long tail only: majors such as ZEC and HYPE never reach the floor, the tape or a buy", async () => {
+  const snap = await cleanPump();
+  const base = snap.pools[0]!;
+  const majors = ["ZEC", "HYPE"].map((symbol, i) => ({ ...base, symbol, name: symbol, poolAddress: `maj${i}`, tokenAddress: `MAJ${i}`, fdvUsd: 9e9, priceUsd: 40, priceChange: { ...base.priceChange, m5: 20 } }));
+  const pulse = await think({ ...snap, pools: [...majors, ...snap.pools] }, { excludeMints: [], excludeSymbols: [], openCount: 0, maxConcurrent: 3, allowScout: false });
+  assert.ok(!pulse.tape.some((t) => t.symbol === "ZEC" || t.symbol === "HYPE"));
+  assert.ok(!pulse.events.some((e) => e.tokenSymbol === "ZEC" || e.tokenSymbol === "HYPE"));
+});

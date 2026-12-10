@@ -47,7 +47,10 @@ function page(res: ServerResponse, file: string): void {
   res.end(withNonce(readFileSync(join(ROOT, "src", "stat", file)), nonce));
 }
 
-export function handleStat(req: IncomingMessage, res: ServerResponse, path: string, users: () => UserRec[], now: number, history?: Parameters<typeof metrics>[2], ingest?: (rows: unknown[]) => number): boolean {
+/** What the page may read and do about MooPit. Supplied by the server; absent when MooPit is off. */
+export interface MoopitAdmin { data(): unknown; houseSellAll(): Promise<{ sold: number; failed: number } | undefined>; houseResume(): boolean }
+
+export function handleStat(req: IncomingMessage, res: ServerResponse, path: string, users: () => UserRec[], now: number, history?: Parameters<typeof metrics>[2], ingest?: (rows: unknown[]) => number, moopit?: MoopitAdmin): boolean {
   const want = process.env["MOOPAY_STAT_PASSWORD"];
   if (!want) return reply(res, 404, { error: "not found" }), true;
   res.setHeader("x-robots-tag", "noindex");
@@ -69,6 +72,16 @@ export function handleStat(req: IncomingMessage, res: ServerResponse, path: stri
     }).catch(() => reply(res, 400, { error: "bad request" }));
     return true;
   }
+  // the house agent's two buttons: signed in, and sent by the page itself (a custom header a cross-site form cannot add)
+  if (req.method === "POST" && (path === "/stat/moopit/house/sellall" || path === "/stat/moopit/house/resume")) {
+    if (!signedIn(req, now, want)) return reply(res, 401, { error: "sign in" }), true;
+    if (req.headers["x-moopay-stat"] !== "1") return reply(res, 403, { error: "not from the stat page" }), true;
+    if (!moopit) return reply(res, 503, { error: "MooPit is off" }), true;
+    keepSignedIn(req, res, now, want);
+    if (path.endsWith("/resume")) { const ok = moopit.houseResume(); return reply(res, ok ? 200 : 503, { ok, moopit: moopit.data() }), true; }
+    void moopit.houseSellAll().then((r) => reply(res, r ? 200 : 503, { ok: !!r, ...(r ?? {}), moopit: moopit.data() })).catch(() => reply(res, 500, { error: "Sell all did not finish. Look at the house agent and try again." }));
+    return true;
+  }
   if (req.method !== "GET") return false;
 
   if (path === "/stat") { // the numbers when signed in, otherwise only the password box
@@ -79,7 +92,7 @@ export function handleStat(req: IncomingMessage, res: ServerResponse, path: stri
   if (!signedIn(req, now, want)) return reply(res, 401, { error: "sign in" }), true;
   keepSignedIn(req, res, now, want);
   const pick = pickOf(new URL(req.url ?? "/", "http://x").searchParams.get("env"));
-  if (path === "/stat/data") return reply(res, 200, metrics(users(), now, history, pick)), true;
+  if (path === "/stat/data") return reply(res, 200, { ...metrics(users(), now, history, pick), moopit: moopit?.data() ?? null }), true;
   res.statusCode = 200; res.setHeader("content-type", "text/csv; charset=utf-8"); res.setHeader("cache-control", "no-store"); res.setHeader("content-disposition", `attachment; filename="moopay-${pick}-${new Date(now).toISOString().slice(0, 10)}.csv"`);
   res.end(csv(users(), history, pick));
   return true;

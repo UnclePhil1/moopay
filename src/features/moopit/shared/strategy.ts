@@ -94,7 +94,7 @@ export const DEFAULT_SETUP: PitSetupConfig = {
   maxConcurrentPositions: 3,
   takeProfitPct: 100, // 2x
   stopLossPct: 22,
-  breakEvenTriggerPct: 12,
+  breakEvenTriggerPct: 8, // arm the +3% floor early: a trade that reaches +8% can no longer finish red
   trailingStopDropPct: 12,
   // off by default: in the first day of paper trading every stop-loss exit had averaged down three times, and the trades
   // that never averaged down made money. Averaging into a falling memecoin adds to the loser.
@@ -108,7 +108,7 @@ export const DEFAULT_SETUP: PitSetupConfig = {
   trackedWhales: [],
   whaleMirrorEnabled: true,
   moonbagEnabled: true,
-  partialTpPct: 35,
+  partialTpPct: 25, // bank half at +25% so the winners that fade still close green
   partialSellPct: 50,
   moonbagTrailPct: 10,
   allowScoutProbes: true,

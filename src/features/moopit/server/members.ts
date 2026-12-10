@@ -45,6 +45,8 @@ export class MooPitMembers {
   }
 
   count = (): number => this.agents.size;
+  /** Every agent's state, for the team-only numbers (never sent to a browser as it is). */
+  states = (): HouseState[] => [...this.agents.values()].map((a) => a.state);
   has = (id: string): boolean => this.agents.has(id);
 
   /** Creates the member's agent. Returns undefined when the server is at its limit. */
@@ -54,6 +56,7 @@ export class MooPitMembers {
     if (this.agents.size >= this.max) return undefined;
     const a = this.make(freshState(this.deps.now()));
     this.agents.set(id, a);
+    this.deps.stats?.agentStarted(); // a new account claims its first 10 paper SOL
     this.touch();
     if (scanNow) void a.scan().catch(() => {}); // first look right away
     return a;
@@ -76,7 +79,10 @@ export class MooPitMembers {
   }
 
   setDesk(id: string, change: Parameters<HouseAgent["setDesk"]>[0]): PitSetupConfig | undefined {
-    return this.agents.get(id)?.setDesk(change);
+    const a = this.agents.get(id), had = !!a?.setup.customDesk;
+    const out = a?.setDesk(change);
+    if (out && "launch" in change) this.deps.stats?.desk(!had);
+    return out;
   }
 
   sellAll(id: string): Promise<{ sold: number; failed: number }> | undefined {
@@ -87,13 +93,14 @@ export class MooPitMembers {
     const a = this.agents.get(id);
     if (!a) return false;
     a.reset();
+    this.deps.stats?.refill(); // a refill hands the vault a fresh 10 paper SOL
     return true;
   }
 
   /** Remove a member's agent and its history (account deleted or asked to leave). */
   remove(id: string): boolean {
     const gone = this.agents.delete(id);
-    if (gone) this.touch();
+    if (gone) { this.deps.stats?.agentRemoved(); this.touch(); }
     return gone;
   }
 

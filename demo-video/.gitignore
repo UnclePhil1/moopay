@@ -1,0 +1,5 @@
+node_modules/
+out/
+public/video/
+public/audio/
+public/img/

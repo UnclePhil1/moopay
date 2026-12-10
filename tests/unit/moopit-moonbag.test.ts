@@ -92,12 +92,12 @@ test("moonbag: off means no partial sale, and a take-profit at or below the targ
   assert.equal(partialDue(winner, { ...DEFAULT_SETUP, moonbagEnabled: false }), false);
   assert.equal(partialDue({ ...winner, partialTaken: true }, DEFAULT_SETUP), false);
   assert.equal(partialDue(winner, { ...DEFAULT_SETUP, takeProfitPct: 30 }), false);
-  assert.equal(sanitizeSetup({}).partialTpPct, 35);
+  assert.equal(sanitizeSetup({}).partialTpPct, 25);
   assert.equal(sanitizeSetup({ partialSellPct: 500 }).partialSellPct, 90);
 });
 
 test("break-even: the lock arms at +12% and exits at +3%, and the moonbag trail is the tighter 10%", () => {
-  assert.equal(DEFAULT_SETUP.breakEvenTriggerPct, 12);
+  assert.equal(DEFAULT_SETUP.breakEvenTriggerPct, 8);
   assert.equal(BE_LOCK_PCT, 3);
   const peaked = pos({ lastPriceUsd: 1.02, highestPriceUsd: 1.13 });
   assert.equal(exitFor(peaked, DEFAULT_SETUP, true), "BE", "up 13% then back to +2% is closed, never red");

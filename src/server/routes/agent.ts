@@ -5,6 +5,7 @@ import { toJson } from "../../util/json.js";
 import { AgentOps, AgentStore, CHAT_FEE_BPS, X_FEE_BPS, approvalCard, followPayments, SESSION_ENDED, SESSION_MS, spentToday, tick, type MooPayService, type NameParent, type OutLayer, type Sponsor, type UserRec } from "../../agent/index.js";
 import { CHAT_RULES, plain, runTurn, X_RULES, type Ctl, type Llm } from "../../ai/loop.js";
 import { SILENT, startX, XClient, xFromEnv } from "../x.js";
+import { moopitAdmin } from "../../features/moopit/server/autopilot.js";
 import { alertOwner } from "../../util/alert.js";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { security, useSecurityLog } from "../../security/audit.js";
@@ -57,7 +58,7 @@ export async function makeAgent(d: AgentDeps) {
     return timingSafeEqual(h(got), h(want));
   };
   // The team's numbers page lives in src/stat, which is kept out of git. When the folder is not there the page does not exist.
-  const statModule = import(new URL("../../stat/index.js", import.meta.url).href).then((m) => m as { handleStat(req: IncomingMessage, res: ServerResponse, path: string, users: () => UserRec[], now: number, history?: ReturnType<AgentStore["history"]>, ingest?: (rows: unknown[]) => number): boolean }).catch(() => undefined);
+  const statModule = import(new URL("../../stat/index.js", import.meta.url).href).then((m) => m as { handleStat(req: IncomingMessage, res: ServerResponse, path: string, users: () => UserRec[], now: number, history?: ReturnType<AgentStore["history"]>, ingest?: (rows: unknown[]) => number, moopit?: typeof moopitAdmin): boolean }).catch(() => undefined);
 
   const json = (res: ServerResponse, code: number, data: unknown) => { res.statusCode = code; res.setHeader("content-type", "application/json"); res.setHeader("cache-control", "no-store"); res.end(toJson(data)); };
   const bodyOf = async (req: IncomingMessage): Promise<Record<string, unknown>> => {
@@ -163,7 +164,7 @@ export async function makeAgent(d: AgentDeps) {
       } catch (e) { const er = asMoopayError(e); json(res, er.code === "NOTE_NOT_FOUND" ? 404 : 400, { code: er.code, message: er.message }); return true; }
       json(res, 404, { error: "not found" }); return true;
     }
-    if (p === "/stat" || p.startsWith("/stat/")) { const m = await statModule; if (m && m.handleStat(req, res, p, () => store.all(), now(), store.history(), (rows) => store.ingest(rows))) return true; }
+    if (p === "/stat" || p.startsWith("/stat/")) { const m = await statModule; if (m && m.handleStat(req, res, p, () => store.all(), now(), store.history(), (rows) => store.ingest(rows), moopitAdmin)) return true; }
     if (!p.startsWith("/agent/api/")) return false;
     lastOrigin = origin;
     const ip = clientIp(req), op0 = p.slice("/agent/api/".length);

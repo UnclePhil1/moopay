@@ -21,3 +21,6 @@ local-assets/
 *.bak
 .DS_Store
 .outlayer-probe.json
+moopit-house.json*
+moopit-members.json*
+moopit-stats.json*

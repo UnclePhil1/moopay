@@ -10,9 +10,13 @@ import { z } from "zod";
 import { SealedFile, type Vault } from "../../../storage/index.js";
 import { MooPitMembers } from "./members.js";
 import type { HouseDeps, HouseState } from "./house.js";
+import { MooPitStats, type StatsSink, type StatsState } from "./stats.js";
+import { PAPER_START_SOL, pnlPct } from "../shared/strategy.js";
 
 let house: HouseAgent | null = null;
 let members: MooPitMembers | null = null;
+let stats: MooPitStats | null = null;
+let statsFile: SealedFile | undefined;
 let userOf: (req: IncomingMessage) => string | undefined = () => undefined;
 
 export const getMembers = (): MooPitMembers | null => members;
@@ -29,7 +33,14 @@ async function withWhales(snap: Awaited<ReturnType<typeof fetchSolanaPitSnapshot
   } catch { return ctx; }
 }
 
+/** The agents report to whichever counter is running now, so they can start before it has loaded. */
+const sink: StatsSink = {
+  scan: (p) => stats?.scan(p), buy: (o) => stats?.buy(o), rebuy: (n) => stats?.rebuy(n), partial: (n) => stats?.partial(n), close: (t, n) => stats?.close(t, n),
+  sellAll: () => stats?.sellAll(), agentStarted: () => stats?.agentStarted(), agentRemoved: () => stats?.agentRemoved(), refill: () => stats?.refill(), desk: (f) => stats?.desk(f),
+};
+
 const liveDeps = (): HouseDeps => ({
+  stats: sink,
   pulse: async (ctx) => {
     const snap = await fetchSolanaPitSnapshot("live");
     // news is read from memory (refreshed in the background), so it never slows a scan
@@ -76,3 +87,59 @@ export function startHouse(stateFile?: string): HouseAgent | null {
   console.error(`[moopit] house agent running (${file ? "state saved" : "state not saved"})`);
   return house;
 }
+
+/** Shutdown: write the last counts and wait until the disk has them. */
+export async function closeStats(): Promise<void> { stats?.flush(); await statsFile?.flush(); }
+export const getStats = (): MooPitStats | null => stats;
+
+/** First run of the counters: start them from what the agents already hold, so the page is not blank on day one. Best effort, and said so on the page. */
+function seedFrom(c: MooPitStats): void {
+  const s = c.state, states = [...(house ? [house.state] : []), ...(members?.states() ?? [])];
+  s.scan.checked = house?.state.checked ?? 0; s.scan.rejected = house?.state.rejected ?? 0;
+  const m = members?.count() ?? 0;
+  s.agents.started = m; s.paper.claims = m; s.paper.sol = m * PAPER_START_SOL;
+  s.desks.made = (members?.states() ?? []).filter((x) => x.setup?.customDesk).length;
+  for (const st of states) {
+    s.trades.opened += st.bought;
+    for (const t of st.closed) {
+      s.trades.closed++; s.trades.buyVolumeSol += t.solSpent; s.trades.sellVolumeSol += t.solReceived;
+      if (t.pnlSol > 0) { s.trades.wins++; s.trades.grossProfitSol += t.pnlSol; } else { s.trades.losses++; s.trades.grossLossSol += -t.pnlSol; }
+      s.trades.byReason[t.reason] = (s.trades.byReason[t.reason] ?? 0) + 1;
+      if (!s.trades.best || t.pnlSol > s.trades.best.pnlSol) s.trades.best = { symbol: t.symbol, pnlSol: t.pnlSol };
+      if (!s.trades.worst || t.pnlSol < s.trades.worst.pnlSol) s.trades.worst = { symbol: t.symbol, pnlSol: t.pnlSol };
+      s.tradedMints.push(t.tokenAddress);
+    }
+    for (const p of st.positions) s.tradedMints.push(p.tokenAddress);
+  }
+}
+
+/** Opens the all-time counters beside the app's other state files. Call after the agents have started. */
+export async function startStats(stateFile: string, vault: Vault): Promise<MooPitStats> {
+  if (stats) return stats;
+  const path = process.env["MOOPIT_STATS_FILE"]?.trim() || join(dirname(stateFile), "moopit-stats.json");
+  const { file, value } = await SealedFile.open(path, z.unknown(), vault, "state:moopit-stats");
+  const fresh = value === undefined;
+  statsFile = file;
+  stats = new MooPitStats(value, (v: StatsState) => file.save(v));
+  if (fresh) { seedFrom(stats); stats.flush(); }
+  console.error(`[moopit] team counters ${fresh ? "started from the current agents" : "restored"}`);
+  return stats;
+}
+
+const round = (n: number) => Math.round(n * 1e4) / 1e4;
+/** What the /stat page may see and do. Numbers only; no account ids, no tokens, no wallet. */
+export const moopitAdmin = {
+  data() {
+    const h = house, st = members?.states() ?? [];
+    return {
+      stats: stats?.snapshot() ?? null,
+      house: h ? {
+        paused: !!h.state.paused, cashSol: round(h.state.sol), equitySol: round(h.equitySol()), realizedSol: round(h.realizedSol()), checked: h.state.checked, rejected: h.state.rejected, bought: h.state.bought, closed: h.state.closed.length, startedAt: h.state.startedAt,
+        open: h.state.positions.map((p) => ({ symbol: p.symbol, pnlPct: Math.round(pnlPct(p) * 10) / 10, solIn: round(p.totalSolInvested) })),
+      } : null,
+      members: { total: st.length, max: members?.max ?? 0, paused: st.filter((x) => x.paused).length, withPositions: st.filter((x) => x.positions.length).length, openPositions: st.reduce((a, x) => a + x.positions.length, 0), cashSol: round(st.reduce((a, x) => a + x.sol, 0)), customDesks: st.filter((x) => x.setup?.customDesk).length, customDesksActive: st.filter((x) => x.setup?.customDesk?.isActive).length },
+    };
+  },
+  async houseSellAll() { return house?.sellAll(); },
+  houseResume(): boolean { if (!house) return false; house.setPaused(false); return true; },
+};

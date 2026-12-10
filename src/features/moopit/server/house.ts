@@ -10,6 +10,7 @@ import { dirname } from "node:path";
 import type { BrainContext, FloorPulse } from "./brain.js";
 import type { AgentId, SizeTier } from "../shared/personas.js";
 import { ohlcvVerdict, type Candle } from "./candles.js";
+import type { StatsSink } from "./stats.js";
 import { AUTO_TRADE_MIN_CONFIDENCE } from "../shared/personas.js";
 import { MAX_PRICE_IMPACT_PCT, LAMPORTS_PER_SOL, SELL_ALL_SLIPPAGE_BPS, priceImpact, type JupiterQuote } from "../shared/jupiter.js";
 import {
@@ -39,6 +40,8 @@ export interface HouseDeps {
   /** Last hour of 5m candles for a token (oldest first). Optional: without it the entry is not candle-checked. */
   candles?: (mint: string) => Promise<Candle[]>;
   now: () => number;
+  /** Where the all-time team numbers are kept. Absent in tests and when the stat page is off: nothing changes for the agent. */
+  stats?: StatsSink;
 }
 
 /** What a ledger line rests on: which pulse, which data source, and the numbers the brain cited. */
@@ -195,6 +198,7 @@ export class HouseAgent {
   /** Sells every open position at its current quote and stops new buys. Positions with no route stay and are tried again. */
   async sellAll(): Promise<{ sold: number; failed: number }> {
     this.state.paused = true;
+    this.deps.stats?.sellAll();
     let sold = 0;
     for (const p of [...this.state.positions]) {
       const before = this.state.positions.length;
@@ -308,6 +312,7 @@ export class HouseAgent {
       const now = this.deps.now();
       s.sol = r6(s.sol - size);
       s.bought += 1;
+      this.deps.stats?.buy({ sol: size, mint: o.tokenAddress, scout: tier === "SCOUT" });
       s.positions = [...s.positions, {
         id: `${o.tokenAddress}:${now}`, mode: "paper", tokenAddress: o.tokenAddress, symbol: o.symbol, openedBy: "bell", tokenAtomic: String(quote.outAmount),
         totalSolInvested: size, avgEntryPriceUsd: o.entryPriceUsd, lastEntryPriceUsd: o.entryPriceUsd, lastPriceUsd: o.entryPriceUsd, highestPriceUsd: o.entryPriceUsd,
@@ -337,6 +342,7 @@ export class HouseAgent {
         ...p, tokenAtomic: (BigInt(p.tokenAtomic) + got).toString(), totalSolInvested: r6(p.totalSolInvested + size), avgEntryPriceUsd: avg,
         lastEntryPriceUsd: px, highestPriceUsd: px, breakEvenLocked: false, rebuyCount: p.rebuyCount + 1,
       } : x));
+      this.deps.stats?.rebuy(size);
       this.log({ kind: "rebuy", symbol: p.symbol, tokenAddress: p.tokenAddress, sol: size, text: `Dip rebuy ${p.rebuyCount + 1}/${cfg.maxRebuysPerToken} on ${p.symbol} at -${dropPct.toFixed(0)}%` });
     } catch { exhaust(); }
   }
@@ -357,6 +363,7 @@ export class HouseAgent {
         ...p, tokenAtomic: (total - sellAtomic).toString(), totalSolInvested: r6(p.totalSolInvested - cost), partialTaken: true,
         bankedSol: r6((p.bankedSol ?? 0) + received), bankedCostSol: r6((p.bankedCostSol ?? 0) + cost), highestPriceUsd: Math.max(p.highestPriceUsd, p.lastPriceUsd), breakEvenLocked: true,
       } : x));
+      this.deps.stats?.partial(received);
       this.log({ kind: "sell", symbol: p.symbol, tokenAddress: p.tokenAddress, sol: received, pnlPct: cost > 0 ? (received / cost - 1) * 100 : 0, text: `Moonbag: sold ${cfg.partialSellPct}% of ${p.symbol} at +${pnlPct(p).toFixed(0)}% for ${received.toFixed(4)} SOL. The rest rides with a -${cfg.moonbagTrailPct}% trail.` });
     } catch (e) {
       this.lastError = `${p.symbol}: ${(e instanceof Error ? e.message : "partial sale failed").slice(0, 120)}`;
@@ -377,6 +384,7 @@ export class HouseAgent {
         ...(p.sizeTier ? { sizeTier: p.sizeTier } : {}), ...(p.newsHeadline ? { newsHeadline: p.newsHeadline } : {}),
       };
       s.sol = r6(s.sol + received);
+      this.deps.stats?.close(closed, received);
       s.positions = s.positions.filter((x) => x.id !== p.id);
       s.closed = [closed, ...s.closed].slice(0, CLOSED_CAP);
       const now = this.deps.now();
@@ -442,7 +450,11 @@ export class HouseAgent {
       const s = this.state;
       if (pulse.id !== s.lastPulseId) {
         s.lastPulseId = pulse.id;
-        if (pulse.stats) { s.checked += pulse.stats.checked; s.rejected += pulse.stats.rejected; }
+        // each pulse id is unique, but the same market snapshot can back many: count a snapshot's screening once
+        const snap = `${pulse.mode}:${pulse.capturedAt}`;
+        if (pulse.stats && snap !== this.lastSnap) { s.checked += pulse.stats.checked; s.rejected += pulse.stats.rejected; }
+        this.lastSnap = snap;
+        this.deps.stats?.scan(pulse);
         const evidence = (bullets: string[]): Evidence => ({ pulseId: pulse.id, source: pulse.source, capturedAt: pulse.capturedAt, endpoints: ENDPOINTS, bullets });
         const lead = pulse.events[0];
         // a WATCH or a rug block that repeats every scan is noise: log it once per token per quarter hour
@@ -462,6 +474,8 @@ export class HouseAgent {
       this.lastError = `scan: ${(e instanceof Error ? e.message : "failed").slice(0, 120)}`;
     } finally { this.busy = false; }
   }
+
+  private lastSnap = "";
 
   start(): void {
     if (this.timers.length) return;

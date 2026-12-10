@@ -25,3 +25,4 @@ contracts/*/target
 *.webm
 moopit-house.json*
 moopit-members.json*
+demo-video

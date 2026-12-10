@@ -5,7 +5,7 @@ import { loadConfig } from "../config/index.js";
 import { loadDotEnv } from "../config/paths.js";
 import { createService, namesFromEnv, privateRouteFromEnv, sponsorFromEnv } from "./agent/index.js";
 import { pickProvider } from "./ai/providers/index.js";
-import { getMembers, setMemberAuth, startHouse, startMembers } from "./features/moopit/server/autopilot.js";
+import { closeStats, getMembers, setMemberAuth, startHouse, startMembers, startStats } from "./features/moopit/server/autopilot.js";
 import { startServer } from "./server/index.js";
 import { makeAgent } from "./server/routes/agent.js";
 import { Vault } from "./storage/index.js";
@@ -32,11 +32,12 @@ async function main(): Promise<void> {
   startHouse(cfg.stateFile);
   setMemberAuth((req) => { const t = req.headers["x-moopay-device"]; return typeof t === "string" ? agent.store.find(t)?.id : undefined; });
   await startMembers(cfg.stateFile, vault);
+  await startStats(cfg.stateFile, vault);
   setInterval(() => void service.claimSweep().catch(() => undefined), 10 * 60 * 1000).unref();
 
   startServer({ service, token, agent: agent.handle }, {
     host: bind, port,
-    onStop: async () => { await Promise.all([service.flush(), agent.store.flush(), getMembers()?.close()]); },
+    onStop: async () => { await Promise.all([service.flush(), agent.store.flush(), getMembers()?.close(), closeStats()]); },
     onListen: () => {
       console.error(`[moopay] ready on ${bind}:${port} (${cfg.nearNetwork})`);
       // the connector path is a secret: only print it on a local run, never into hosted logs
