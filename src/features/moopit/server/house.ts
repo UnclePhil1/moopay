@@ -193,6 +193,20 @@ export class HouseAgent {
     this.save();
   }
 
+  /** Owner reset: a fresh 10 SOL vault with no positions, history or cooldowns. Only the rules and the total bought survive. */
+  resetKeepBought(): void {
+    const { setup, bought, strategyRev } = this.state;
+    this.state = freshState(this.deps.now());
+    this.state.bought = bought;
+    if (setup) this.state.setup = setup;
+    if (strategyRev) this.state.strategyRev = strategyRev;
+    this.lastPulse = null;
+    this.lastSnap = "";
+    this.pendingPx.clear();
+    this.onSave?.();
+    this.save();
+  }
+
   setPaused(paused: boolean): void { this.state.paused = paused; if (!paused && this.state.sessionEndsAt && this.state.sessionEndsAt <= this.deps.now()) this.state.sessionEndsAt = undefined; this.save(); }
 
   /** Sells every open position at its current quote and stops new buys. Positions with no route stay and are tried again. */

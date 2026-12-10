@@ -43,7 +43,7 @@ const bars = (rows, fmt = (x) => x) => { const max = Math.max(1, ...rows.map((r)
 const sol = (n) => Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " SOL";
 const int = (n) => Number(n).toLocaleString();
 async function houseAct(what, btn) {
-  const ask = what === "sellall" ? "Sell every open position on the house agent now? Its buying is paused until you resume it." : "Let the house agent buy again?";
+  const ask = what === "sellall" ? "Sell every open position on the house agent now? Its buying is paused until you resume it." : what === "reset" ? "Reset the house agent to a fresh 10 SOL? Open positions, trade history and counters are erased. Only the total bought is kept." : "Let the house agent buy again?";
   if (!confirm(ask)) return;
   btn.disabled = true; $("err").textContent = "";
   try {
@@ -61,8 +61,9 @@ function moopitView(mp) {
   const out = [h("h2", {}, "moopit house agent")];
   if (hs) {
     const sell = h("button", { class: "btn danger", type: "button" }, "Sell all (house agent)"); sell.onclick = () => houseAct("sellall", sell);
+    const rst = h("button", { class: "btn danger", type: "button" }, "Reset paper SOL (house agent)"); rst.onclick = () => houseAct("reset", rst);
     const go = h("button", { class: "btn", type: "button" }, "Resume buying"); go.onclick = () => houseAct("resume", go);
-    out.push(h("div", { class: "row" }, sell, hs.paused ? go : null, h("span", { class: "sub" }, hs.paused ? "Paused: no new buys, open positions still managed." : "Trading on its own, 24/7.")));
+    out.push(h("div", { class: "row" }, sell, rst, hs.paused ? go : null, h("span", { class: "sub" }, hs.paused ? "Paused: no new buys, open positions still managed." : "Trading on its own, 24/7.")));
     out.push(h("div", { class: "grid" }, tile(hs.paused ? "Paused" : "Trading", "status"), tile(sol(hs.cashSol), "cash"), tile(sol(hs.equitySol), "equity (cash + open)"), tile((hs.realizedSol >= 0 ? "+" : "") + sol(hs.realizedSol), "realized, this vault"), tile(hs.open.length, "open positions"), tile(int(hs.checked) + " / " + int(hs.rejected), "this vault: scanned / rejected")));
     if (hs.open.length) out.push(h("div", { class: "pos" }, "Open: " + hs.open.map((p) => p.symbol + " " + (p.pnlPct >= 0 ? "+" : "") + p.pnlPct + "%").join(" · ")));
   } else out.push(h("div", { class: "sub" }, "The house agent is not running (MOOPIT_AUTOPILOT=0)."));

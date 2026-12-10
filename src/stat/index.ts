@@ -48,7 +48,7 @@ function page(res: ServerResponse, file: string): void {
 }
 
 /** What the page may read and do about moopit. Supplied by the server; absent when moopit is off. */
-export interface MoopitAdmin { data(): unknown; houseSellAll(): Promise<{ sold: number; failed: number } | undefined>; houseResume(): boolean }
+export interface MoopitAdmin { data(): unknown; houseSellAll(): Promise<{ sold: number; failed: number } | undefined>; houseResume(): boolean; houseReset(): boolean }
 
 export function handleStat(req: IncomingMessage, res: ServerResponse, path: string, users: () => UserRec[], now: number, history?: Parameters<typeof metrics>[2], ingest?: (rows: unknown[]) => number, moopit?: MoopitAdmin): boolean {
   const want = process.env["MOOPAY_STAT_PASSWORD"];
@@ -73,11 +73,12 @@ export function handleStat(req: IncomingMessage, res: ServerResponse, path: stri
     return true;
   }
   // the house agent's two buttons: signed in, and sent by the page itself (a custom header a cross-site form cannot add)
-  if (req.method === "POST" && (path === "/stat/moopit/house/sellall" || path === "/stat/moopit/house/resume")) {
+  if (req.method === "POST" && (path === "/stat/moopit/house/sellall" || path === "/stat/moopit/house/resume" || path === "/stat/moopit/house/reset")) {
     if (!signedIn(req, now, want)) return reply(res, 401, { error: "sign in" }), true;
     if (req.headers["x-moopay-stat"] !== "1") return reply(res, 403, { error: "not from the stat page" }), true;
     if (!moopit) return reply(res, 503, { error: "moopit is off" }), true;
     keepSignedIn(req, res, now, want);
+    if (path.endsWith("/reset")) { const ok = moopit.houseReset(); return reply(res, ok ? 200 : 503, { ok, moopit: moopit.data() }), true; }
     if (path.endsWith("/resume")) { const ok = moopit.houseResume(); return reply(res, ok ? 200 : 503, { ok, moopit: moopit.data() }), true; }
     void moopit.houseSellAll().then((r) => reply(res, r ? 200 : 503, { ok: !!r, ...(r ?? {}), moopit: moopit.data() })).catch(() => reply(res, 500, { error: "Sell all did not finish. Look at the house agent and try again." }));
     return true;

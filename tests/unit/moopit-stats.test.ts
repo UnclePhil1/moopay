@@ -88,7 +88,7 @@ test("stat page: house sell all needs the password cookie and the page's own hea
   const house = new HouseAgent(deps(st), undefined);
   await house.scan();
   assert.equal(house.state.positions.length, 1);
-  const admin = { data: () => ({ stats: st.snapshot(), open: house.state.positions.length }), houseSellAll: async () => house.sellAll(), houseResume: () => { house.setPaused(false); return true; } };
+  const admin = { data: () => ({ stats: st.snapshot(), open: house.state.positions.length }), houseSellAll: async () => house.sellAll(), houseResume: () => { house.setPaused(false); return true; }, houseReset: () => { house.resetKeepBought(); return true; } };
   const server = createServer((req, res) => { const p = new URL(req.url ?? "/", "http://x").pathname; if (!handleStat(req, res, p, () => [], Date.now(), undefined, undefined, admin)) { res.statusCode = 404; res.end(); } });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const root = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -106,6 +106,12 @@ test("stat page: house sell all needs the password cookie and the page's own hea
     assert.equal(house.state.paused, true);
     const back = await fetch(`${root}/stat/moopit/house/resume`, { method: "POST", headers: { ...auth, "x-moopay-stat": "1" } });
     assert.equal(back.status, 200); assert.equal(house.state.paused, false);
+    const bought = house.state.bought;
+    assert.ok(bought >= 1);
+    const rs = await fetch(`${root}/stat/moopit/house/reset`, { method: "POST", headers: { ...auth, "x-moopay-stat": "1" } });
+    assert.equal(rs.status, 200);
+    assert.equal(house.state.sol, house.state.startSol); assert.equal(house.state.closed.length, 0); assert.equal(house.state.ledger.length, 0);
+    assert.equal(house.state.checked, 0); assert.equal(house.state.bought, bought, "the total bought survives a reset");
     const data = (await (await fetch(`${root}/stat/data`, { headers: auth })).json()) as { moopit: { stats: { trades: { sellAllPresses: number } } } };
     assert.equal(data.moopit.stats.trades.sellAllPresses, 1, "the numbers ride along with /stat/data");
   } finally { server.close(); }

@@ -141,5 +141,6 @@ export const moopitAdmin = {
     };
   },
   async houseSellAll() { return house?.sellAll(); },
+  houseReset(): boolean { if (!house) return false; house.resetKeepBought(); return true; },
   houseResume(): boolean { if (!house) return false; house.setPaused(false); return true; },
 };
