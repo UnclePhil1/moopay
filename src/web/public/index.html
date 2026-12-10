@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>MooPay Agent | Chat to send and manage money</title>
-<meta name="description" content="Chat with your MooPay agent to send, split, schedule and stake money across chains.">
+<title>moopay Agent | Chat to send and manage money</title>
+<meta name="description" content="Chat with your moopay agent to send, split, schedule and stake money across chains.">
 <link rel="canonical" href="https://moopay.cash/agent">
 <meta name="robots" content="noindex, follow">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="MooPay">
-<meta property="og:title" content="MooPay Agent">
-<meta property="og:description" content="Chat with your MooPay agent to send, split, schedule and stake money across chains.">
+<meta property="og:site_name" content="moopay">
+<meta property="og:title" content="moopay Agent">
+<meta property="og:description" content="Chat with your moopay agent to send, split, schedule and stake money across chains.">
 <meta property="og:url" content="https://moopay.cash/agent">
 <meta property="og:image" content="https://moopay.cash/app/assets/moopay-logo.png">
 <meta name="twitter:card" content="summary">
@@ -161,11 +161,11 @@
 <body>
 <div class="app">
   <header>
-    <a class="back" href="/?home" aria-label="Back to the MooPay home page" title="Back to home"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
-    <img src="/app/assets/moopay-logo.png" alt="MooPay">
+    <a class="back" href="/?home" aria-label="Back to the moopay home page" title="Back to home"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <img src="/app/assets/moopay-logo.png" alt="moopay">
     <span class="spacer"></span>
     <div id="vlang" translate="no"></div>
-    <a class="trymp" href="/moopit">Try MooPit</a>
+    <a class="trymp" href="/moopit">Try moopit</a>
     <a class="how" href="/docs" target="_blank" rel="noopener" aria-label="How it works" title="How it works"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span class="txt">How it works</span></a>
     <span class="pill" id="nohist" hidden title="Your chat is not saved. Type /history to change that">Chat not saved</span>
     <span class="pill" id="frozen" hidden title="Nothing can leave this account. Type /unfreeze to lift it">Frozen</span>
@@ -177,7 +177,7 @@
   <div class="composer">
     <div id="palette" hidden></div>
     <form class="cbox" id="form" autocomplete="off">
-      <input id="input" placeholder="Tell MooPay what to do, or type / for shortcuts" aria-label="Message">
+      <input id="input" placeholder="Tell moopay what to do, or type / for shortcuts" aria-label="Message">
       <button id="mic" type="button" hidden aria-label="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button id="send" type="submit" aria-label="Send" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></button>
     </form>
@@ -260,7 +260,7 @@ function deviceToken() {
   try {
     const t = sessionStorage.getItem(ID_KEY) || held || localStorage.getItem(ID_KEY);
     if (t) return t;
-    if (vaultOn()) throw new Error("MooPay is locked. Reload the page and enter your passphrase.");
+    if (vaultOn()) throw new Error("moopay is locked. Reload the page and enter your passphrase.");
     const n = rand(); localStorage.setItem(ID_KEY, n); return n;
   } catch (e) { if (/locked/.test(e.message)) throw e; return (window.__t ||= rand().replace(/[-_]/g, "x")); }
 }
@@ -268,7 +268,7 @@ async function unlockOnBoot() {
   if (!vaultOn() || isTemp() || held) return true;
   let note = "Enter the passphrase you chose for this browser.";
   for (;;) {
-    const pass = await ask({ title: "Unlock MooPay", text: note, confirm: "Unlock", cancel: "Not now", input: { placeholder: "Passphrase", type: "password", check: (v) => (v ? "" : "Enter your passphrase.") } });
+    const pass = await ask({ title: "Unlock moopay", text: note, confirm: "Unlock", cancel: "Not now", input: { placeholder: "Passphrase", type: "password", check: (v) => (v ? "" : "Enter your passphrase.") } });
     if (!pass) return false;
     try { await unlockWith(pass); return true; } catch { note = "That passphrase didn't work. Try again."; }
   }
@@ -373,13 +373,13 @@ function card(c) {
         row("AI", aiInfo ? aiInfo.name + " · " + aiInfo.tier : "none"),
         h("div", { class: "sub", style: "margin-top:10px" }, sealed
           ? "The AI runs on hardware-sealed chips (a TEE). The AI host, the model company and NEAR AI cannot read your messages, and the chip can prove it."
-          : "This AI provider can read your messages. Ask the owner to switch MooPay to a sealed model (NEAR AI)."),
-        h("div", { class: "sub", style: "margin-top:8px" }, "MooPay itself keeps your account, balance and payment history to do its job. It never asks for your name, email or a wallet connection, and limits are enforced by code, not by the AI."),
+          : "This AI provider can read your messages. Ask the owner to switch moopay to a sealed model (NEAR AI)."),
+        h("div", { class: "sub", style: "margin-top:8px" }, "moopay itself keeps your account, balance and payment history to do its job. It never asks for your name, email or a wallet connection, and limits are enforced by code, not by the AI."),
         h("div", { class: "btns" }, h("a", { class: "btn", href: "https://docs.near.ai/cloud/verification/verification-center.md", target: "_blank", rel: "noopener noreferrer", style: "text-decoration:none;color:#000" }, "How to verify")));
     }
     case "stake": return h("div", { class: "card" }, h("div", { class: "sub" }, "Staked with Rhea"), h("div", { class: "big" }, c.staked + " NEAR"),
       row("You receive", "≈ " + c.rnear + " rNEAR"), row("Sent to your wallet", short(c.to)), c.apy ? row("Yield now", c.apy + "% a year") : null,
-      h("div", { class: "sub", style: "margin-top:10px" }, "rNEAR grows against NEAR as rewards come in. It's in your own wallet, not MooPay's. ", h("a", { href: c.tx, target: "_blank", rel: "noopener noreferrer" }, "View transaction"), " · Ask me to unstake any time."));
+      h("div", { class: "sub", style: "margin-top:10px" }, "rNEAR grows against NEAR as rewards come in. It's in your own wallet, not moopay's. ", h("a", { href: c.tx, target: "_blank", rel: "noopener noreferrer" }, "View transaction"), " · Ask me to unstake any time."));
     case "position": return h("div", { class: "card" }, h("div", { class: "sub" }, "Your rNEAR"), h("div", { class: "big" }, c.rnear + " rNEAR"),
       row("Worth", c.worthNear + " NEAR" + (c.worthUsd ? " · " + usd(c.worthUsd) : "")), row("1 rNEAR =", c.priceNearPerRnear + " NEAR"), c.apyPercent ? row("Yield now", c.apyPercent + "% a year") : null, c.wallet ? row("Held in", short(c.wallet)) : null,
       c.unstakingNear ? row("Unstaking", c.unstakingNear + " NEAR" + (c.readyToWithdraw ? " · ready to withdraw" : " · waiting")) : null,
@@ -465,7 +465,7 @@ async function submit(raw) {
   } catch (err) { dots.remove(); await say(b, err.message || "I couldn't reach the server. Please try again."); }
   finally { dots.remove(); busy = false; cur = null; sync(); work(false); down(); }
 }
-/* Custom Agent Desk: build and launch your own MooPit desk in plain words. Answered here, not by the model. */
+/* Custom Agent Desk: build and launch your own moopit desk in plain words. Answered here, not by the model. */
 const MP = "/moopit/api/", plain = (t) => t.replace(/\*\*/g, "");
 async function customDesk(text) {
   $("input").value = ""; $("palette").hidden = true; busy = true; sync(); userMsg(text); work(true, "Building your desk");
@@ -482,12 +482,12 @@ async function customDesk(text) {
       const r = await fetch(MP + "me/desk", { method: "POST", headers: { "x-moopay-device": deviceToken(), "content-type": "application/json" }, body: JSON.stringify({ text }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "I couldn't build that desk. Try again.");
-      if (j.signedIn === false) throw new Error("Open your MooPay account first, then send this again.");
+      if (j.signedIn === false) throw new Error("Open your moopay account first, then send this again.");
       try { localStorage.setItem("moopay.customDesk", JSON.stringify(j.desk)); } catch {}
       await say(b, plain(j.summary));
-      b.append(h("a", { class: "btn", href: "/moopit", style: "display:inline-block;text-decoration:none;margin-top:8px" }, "Open My Custom MooPit Floor \u2192"));
+      b.append(h("a", { class: "btn", href: "/moopit", style: "display:inline-block;text-decoration:none;margin-top:8px" }, "Open My Custom moopit Floor \u2192"));
     }
-  } catch (err) { await say(b, err.message || "I couldn't reach MooPit. Please try again."); }
+  } catch (err) { await say(b, err.message || "I couldn't reach moopit. Please try again."); }
   finally { busy = false; sync(); work(false); down(); }
 }
 let cur = null;
@@ -510,7 +510,7 @@ async function poll() {
 
 /* shortcuts */
 const COMMANDS = [
-  { name: "/custom agent", desc: "Build your own MooPit trading desk", run: "/custom agent" },
+  { name: "/custom agent", desc: "Build your own moopit trading desk", run: "/custom agent" },
   { name: "/send", desc: "Send to any wallet address", ex: "Send $20 to " },
   { name: "/claim", desc: "Private claim only one wallet can open", ex: "Create a private claim of $20 for " },
   { name: "/account", desc: "Balance and deposit address", run: "Show my account" },
@@ -538,7 +538,7 @@ const COMMANDS = [
   { name: "/unfreeze", desc: "Lift the freeze (needs your recovery code)", act: () => setFrozen(false) },
   { name: "/signout", desc: "Remove this browser's access", act: signOut },
   { name: "/reset", desc: "New recovery code, signs out all other browsers", act: resetCode },
-  { name: "/delete", desc: "Erase your data from MooPay", act: deleteData },
+  { name: "/delete", desc: "Erase your data from moopay", act: deleteData },
   { name: "/clear", desc: "Clear this chat", clear: true },
 ];
 let sel = 0, shown = []; const input = $("input"), pal = $("palette");
@@ -588,7 +588,7 @@ async function addPasskey() {
     const o = await post("passkey/register-options", st.count ? { assertion: await strong("addkey") } : undefined);
     const resp = await window.moopayPasskey.register(o);
     await post("passkey/register", { response: resp });
-    clearEmpty(); await say(agent(), "Done. Your passkey is on. Payments that need your OK now ask for your fingerprint, face or PIN, on this app and on X."); if ((await (await api("passkey/status")).json()).secure) { const b = agent(); await say(b, "One more thing: make a recovery key, so you can always take your money out even if MooPay is down or you lose your passkey."); b.append(h("button", { class: "chip", type: "button", onclick: () => void addRecoveryKey() }, "Make a recovery key")); down(); }
+    clearEmpty(); await say(agent(), "Done. Your passkey is on. Payments that need your OK now ask for your fingerprint, face or PIN, on this app and on X."); if ((await (await api("passkey/status")).json()).secure) { const b = agent(); await say(b, "One more thing: make a recovery key, so you can always take your money out even if moopay is down or you lose your passkey."); b.append(h("button", { class: "chip", type: "button", onclick: () => void addRecoveryKey() }, "Make a recovery key")); down(); }
   } catch (e) { await fail({ message: passkeyWords(e) }, "I couldn't add the passkey."); }
 }
 /** Remove one passkey. To replace one, add the new one first (/passkey), then remove the old one here. The last passkey can't be removed. */
@@ -613,30 +613,30 @@ async function doRemovePasskey(id, n) {
     clearEmpty(); await say(agent(), `Passkey ${n} is removed.`);
   } catch (e) { await fail({ message: passkeyWords(e) }, "I couldn't remove that passkey."); }
 }
-/** A recovery key: made here, shown once, named to the signer by the passkey. It lets the owner move their money with any NEAR wallet even if MooPay or the signer is down, or every passkey is lost. */
+/** A recovery key: made here, shown once, named to the signer by the passkey. It lets the owner move their money with any NEAR wallet even if moopay or the signer is down, or every passkey is lost. */
 async function addRecoveryKey() {
   try {
     const st = await (await api("passkey/status")).json();
     if (!st.secure) return void (clearEmpty(), await say(agent(), "A recovery key is for wallets held in the secure enclave. Yours isn't, so your recovery code already opens it."));
     if (!st.active) return void (clearEmpty(), await say(agent(), "Add a passkey first. Type /passkey."));
-    if (!(await ask({ title: "Make a recovery key?", text: "It is a second key to your wallet that only you hold. With it you can take your money out with any NEAR wallet, even if MooPay is down or you lose your passkey. Anyone who gets it can take everything and no limit applies, so keep it offline and never share it.", confirm: "Make my key" }))) return;
+    if (!(await ask({ title: "Make a recovery key?", text: "It is a second key to your wallet that only you hold. With it you can take your money out with any NEAR wallet, even if moopay is down or you lose your passkey. Anyone who gets it can take everything and no limit applies, so keep it offline and never share it.", confirm: "Make my key" }))) return;
     if (!window.moopayRecovery) await new Promise((ok, no) => { const s = document.createElement("script"), n = document.querySelector("script[nonce]"); s.src = "/a/recovery.js"; if (n) s.nonce = n.nonce; s.onload = ok; s.onerror = () => no(new Error("Couldn't load the key maker. Try again.")); document.head.append(s); });
     // The key is made here but not shown. Your fingerprint, face or PIN comes first, and only then does the secret appear.
     const k = window.moopayRecovery.make();
     const assertion = await strong("recoverykey", { publicKey: k.publicKey });
     await post("recovery/add", { publicKey: k.publicKey, assertion, approveOnly: true });
     const acct = (await (await api("state")).json()).account?.address || "";
-    await ask({ title: "Save your recovery key", text: "Write it down or put it in a password manager. This is the only time it is shown, and MooPay never sees it. It opens the wallet " + acct + " in any NEAR wallet or the NEAR CLI.", reveal: k.secretKey, confirm: "I saved it" });
+    await ask({ title: "Save your recovery key", text: "Write it down or put it in a password manager. This is the only time it is shown, and moopay never sees it. It opens the wallet " + acct + " in any NEAR wallet or the NEAR CLI.", reveal: k.secretKey, confirm: "I saved it" });
     await post("recovery/add", { publicKey: k.publicKey });
-    clearEmpty(); await say(agent(), "Done. Your recovery key is on your wallet. If MooPay is ever down, import it into a NEAR wallet to take your money out.");
+    clearEmpty(); await say(agent(), "Done. Your recovery key is on your wallet. If moopay is ever down, import it into a NEAR wallet to take your money out.");
   } catch (e) { await fail({ message: passkeyWords(e) }, "I couldn't add the recovery key."); }
 }
-/** An older wallet, whose key MooPay's server holds: move it into the secure enclave. Same address and money; the old key is deleted on the blockchain at the end. */
+/** An older wallet, whose key moopay's server holds: move it into the secure enclave. Same address and money; the old key is deleted on the blockchain at the end. */
 async function secureWallet() {
   try {
     const s = await (await api("state")).json();
     if (!s.account?.legacy) return void (clearEmpty(), await say(agent(), "Your wallet is already held in the secure enclave."));
-    if (!(await ask({ title: "Secure your wallet?", text: "Your wallet's key moves into a locked enclave that even MooPay cannot open. Same address and same money. You add a passkey (fingerprint, face or PIN) and from then on every payment needs it. When it's done the old key is deleted from your wallet on the blockchain. It costs a tiny network fee (about 0.005 NEAR). Scheduled payments pause until they are supported there. Make a recovery key afterwards (/recoverykey) so you can always take your money out.", confirm: "Secure my wallet" }))) return;
+    if (!(await ask({ title: "Secure your wallet?", text: "Your wallet's key moves into a locked enclave that even moopay cannot open. Same address and same money. You add a passkey (fingerprint, face or PIN) and from then on every payment needs it. When it's done the old key is deleted from your wallet on the blockchain. It costs a tiny network fee (about 0.005 NEAR). Scheduled payments pause until they are supported there. Make a recovery key afterwards (/recoverykey) so you can always take your money out.", confirm: "Secure my wallet" }))) return;
     const r = await post("migrate/start");
     const resp = await window.moopayPasskey.register(r.options);
     await post("migrate/finish", { response: resp });
@@ -649,7 +649,7 @@ async function secureWallet() {
 async function secureNudge(s) {
   if (!s?.account?.legacy) return;
   const b = agent();
-  await say(b, "Your wallet's key is still held by MooPay's server. Move it into the secure enclave so that no one, not even MooPay, can spend without your passkey.");
+  await say(b, "Your wallet's key is still held by moopay's server. Move it into the secure enclave so that no one, not even moopay, can spend without your passkey.");
   b.append(h("button", { class: "chip", type: "button", onclick: () => void secureWallet() }, "Secure my wallet")); down();
 }
 /** Opening the chat without a passkey: say so, and offer to set one up right there. */
@@ -661,7 +661,7 @@ async function bioNudge() {
       let skipped = false; try { skipped = !!sessionStorage.getItem("moopay.recoverySkipped"); } catch {}
       if (st.secure && st.active && !(st.recovery?.added?.length) && !skipped) {
         const r = agent();
-        await say(r, "One thing left to do: make a recovery key. If MooPay's secure signer is ever down, or you lose your passkey, it is the only way to take your money out yourself. It takes a minute, and you keep it offline.");
+        await say(r, "One thing left to do: make a recovery key. If moopay's secure signer is ever down, or you lose your passkey, it is the only way to take your money out yourself. It takes a minute, and you keep it offline.");
         r.append(h("button", { class: "chip", type: "button", onclick: () => void addRecoveryKey() }, "Make a recovery key"));
         r.append(h("button", { class: "chip", type: "button", onclick: () => { try { sessionStorage.setItem("moopay.recoverySkipped", "1"); } catch {} r.remove(); } }, "Later"));
         down();
@@ -684,13 +684,13 @@ async function toggleBio(door) {
     clearEmpty(); await say(agent(), next ? `Passkey approval is on for ${name}.` : `Passkey approval is off for ${name}. Payments that look unusual still ask for it. Type /biometrics-${door} to turn it back on.`);
   } catch (e) { await fail(e, "I couldn't change that."); }
 }
-/** An offline copy of the wallet, locked with the recovery code. If MooPay is ever gone, /recover opens it with no server. */
+/** An offline copy of the wallet, locked with the recovery code. If moopay is ever gone, /recover opens it with no server. */
 async function downloadBackup() {
-  if (!(await ask({ title: "Download a backup?", text: "You get a file that is locked with your recovery code. Keep the file and the code in different places. With both, you can reach your money even if MooPay is gone.", confirm: "Download" }))) return;
+  if (!(await ask({ title: "Download a backup?", text: "You get a file that is locked with your recovery code. Keep the file and the code in different places. With both, you can reach your money even if moopay is gone.", confirm: "Download" }))) return;
   try {
     const r = await (await api("backup", { method: "POST" })).json(); if (r.code) throw new Error(r.message);
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(r)], { type: "application/json" })); a.download = "moopay-backup.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    clearEmpty(); await say(agent(), "Your backup was downloaded. To open it without MooPay, go to " + location.origin + "/recover and use your recovery code.");
+    clearEmpty(); await say(agent(), "Your backup was downloaded. To open it without moopay, go to " + location.origin + "/recover and use your recovery code.");
   } catch (e) { clearEmpty(); await say(agent(), e.message || "I couldn't make the backup."); }
 }
 /** The recovery code only ever appears in this popup, never in the chat. */
@@ -733,14 +733,14 @@ async function toggleLock() {
     clearEmpty(); return void (await say(agent(), "The passphrase is removed."));
   }
   const pass = await ask({ title: "Choose a passphrase", confirm: "Next", input: { placeholder: "At least 8 characters", type: "password", check: (v) => (v.length >= 8 ? "" : "Use at least 8 characters.") },
-    text: "Your recovery code will be kept locked in this browser, and you'll enter this passphrase each time you open MooPay here. It keeps casual snoopers out; it is not a replacement for a strong device lock. If you forget it, your recovery code still gets you back in." });
+    text: "Your recovery code will be kept locked in this browser, and you'll enter this passphrase each time you open moopay here. It keeps casual snoopers out; it is not a replacement for a strong device lock. If you forget it, your recovery code still gets you back in." });
   if (!pass) return;
   const again = await ask({ title: "Type it again", confirm: "Lock", input: { placeholder: "Passphrase", type: "password", check: (v) => (v === pass ? "" : "That doesn't match.") } });
   if (!again) return;
   try {
     const code = deviceToken(); vaultSalt = crypto.getRandomValues(new Uint8Array(16)); vaultKey = await derive(pass, vaultSalt);
     await seal(code); localStorage.removeItem(ID_KEY);
-    clearEmpty(); await say(agent(), "Locked. You'll be asked for your passphrase when you open MooPay in this browser.");
+    clearEmpty(); await say(agent(), "Locked. You'll be asked for your passphrase when you open moopay in this browser.");
   } catch (e) { vaultKey = null; await fail(e, "I couldn't lock it."); }
 }
 let saveChat = true;
@@ -770,7 +770,7 @@ async function resetCode() {
   } catch (e) { await fail(e, "I couldn't reset it."); }
 }
 async function deleteData() {
-  if (!(await ask({ title: "Erase your data?", text: "This removes your chat, activity, schedules and agent keys from MooPay and signs out every browser. Move your money out first: I won't erase an account that still holds money.", confirm: "Erase", danger: true }))) return;
+  if (!(await ask({ title: "Erase your data?", text: "This removes your chat, activity, schedules and agent keys from moopay and signs out every browser. Move your money out first: I won't erase an account that still holds money.", confirm: "Erase", danger: true }))) return;
   try { await post("delete"); leave(); } catch (e) { await fail(e, "I couldn't erase that."); }
 }
 /* once there is money in the account, ask them to keep the code */
@@ -814,9 +814,9 @@ paintVoice();
    by the server's model once and remembered in this browser. The original words are kept, so switching back (or to a third language) is exact. */
 const SEED = {
   "How it works": ["Como funciona", "Cómo funciona"], "Ready": ["Pronto", "Listo"], "Offline": ["Offline", "Sin conexión"], "Close": ["Fechar", "Cerrar"], "Send": ["Enviar", "Enviar"], "Message": ["Mensagem", "Mensaje"], "Speak": ["Falar", "Hablar"],
-  "Back to home": ["Voltar ao início", "Volver al inicio"], "Back to the MooPay home page": ["Voltar à página inicial da MooPay", "Volver a la página de inicio de MooPay"],
+  "Back to home": ["Voltar ao início", "Volver al inicio"], "Back to the moopay home page": ["Voltar à página inicial da moopay", "Volver a la página de inicio de moopay"],
   "Chat not saved": ["Conversa não salva", "Chat no guardado"], "Temporary session": ["Sessão temporária", "Sesión temporal"], "Frozen": ["Congelada", "Congelada"],
-  "Tell MooPay what to do, or type / for shortcuts": ["Diga à MooPay o que fazer, ou digite / para atalhos", "Decile a MooPay qué hacer, o escribí / para atajos"],
+  "Tell moopay what to do, or type / for shortcuts": ["Diga à moopay o que fazer, ou digite / para atalhos", "Decile a moopay qué hacer, o escribí / para atajos"],
   "Where should the money go?": ["Para onde o dinheiro deve ir?", "¿A dónde tiene que ir el dinero?"],
   "Tell me in plain words. I find the route, send it, and follow it until it lands.": ["Diga em palavras simples. Eu acho a rota, envio e acompanho até chegar.", "Decime con palabras simples. Busco la ruta, lo envío y lo sigo hasta que llegue."],
   "Who can read your chat": ["Quem pode ler sua conversa", "Quién puede leer tu chat"], "What can you do?": ["O que você sabe fazer?", "¿Qué podés hacer?"],
@@ -897,7 +897,7 @@ function start() {
 async function pickName(suffix) {
   let problem = "";
   for (;;) {
-    const v = await ask({ title: "Pick your name", text: (problem ? problem + " " : "") + "This becomes your wallet address, like uncle" + suffix + ". Anyone can send money to it from a NEAR wallet or another MooPay agent. It is public on the blockchain and can't be changed later.", confirm: "Continue", cancel: "Skip for now",
+    const v = await ask({ title: "Pick your name", text: (problem ? problem + " " : "") + "This becomes your wallet address, like uncle" + suffix + ". Anyone can send money to it from a NEAR wallet or another moopay agent. It is public on the blockchain and can't be changed later.", confirm: "Continue", cancel: "Skip for now",
       input: { placeholder: "your name", check: (x) => (/^[a-z0-9]+([-_][a-z0-9]+)*$/i.test(x) && x.length >= 3 && x.length <= 20 ? "" : "Use 3 to 20 letters or numbers (- and _ allowed in the middle).") } });
     if (v === null) { try { sessionStorage.setItem("moopay.nameSkipped", "1"); } catch {} return false; }
     const r = await api("name", { method: "POST", body: JSON.stringify({ name: v }) });
@@ -919,7 +919,7 @@ function floatNotice(floatUsd) {
 
 async function boot() {
   start(); $("temp").hidden = !isTemp();
-  if (!(await unlockOnBoot())) { await say(agent(), "MooPay is locked. Reload the page to enter your passphrase, or type /restore and paste your recovery code."); return; }
+  if (!(await unlockOnBoot())) { await say(agent(), "moopay is locked. Reload the page to enter your passphrase, or type /restore and paste your recovery code."); return; }
   try {
     let s = await (await api("state")).json();
     if (s.code) throw new Error(s.message);
@@ -935,7 +935,7 @@ async function boot() {
   setInterval(() => { if (!busy) void poll(); }, 6000);
 }
 void boot();
-// MooPit's "Build Custom Desk" button lands here with the one command it is allowed to prefill (exactly this text, nothing else)
+// moopit's "Build Custom Desk" button lands here with the one command it is allowed to prefill (exactly this text, nothing else)
 try {
   if (new URLSearchParams(location.search).get("prefill") === "/custom agent") { input.value = "/custom agent"; input.focus(); sync(); history.replaceState(null, "", location.pathname); }
 } catch {}

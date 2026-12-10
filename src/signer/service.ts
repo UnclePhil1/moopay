@@ -17,7 +17,7 @@ const WRITER = "__state-writer__";
 
 /**
  * The signer. It holds the wallet keys (derived from the TEE's root key), decodes every transaction itself, and signs only what
- * the policy allows. The MooPay server never sees a key: it sends an unsigned transaction and gets a signature or a refusal.
+ * the policy allows. The moopay server never sees a key: it sends an unsigned transaction and gets a signature or a refusal.
  *
  * Three layers, in order:
  *   1. caps: a hard ceiling per asset that no signature can lift.
@@ -90,7 +90,7 @@ export class WalletSigner {
       const total = new Tally(st.total, this.now), free = new Tally(st.free, this.now), fee = new Tally((st.fee ??= emptyTally()), this.now);
       withinCaps(this.policy.caps, total, seen.outflows); // the hard ceiling covers everything, fees included
 
-      // Fee transfers to MooPay's own account are taken after a payment lands, with nobody to sign, so they have a small allowance of their own.
+      // Fee transfers to moopay's own account are taken after a payment lands, with nobody to sign, so they have a small allowance of their own.
       const isFee = (o: Outflow) => !!this.policy.feeAccount && o.to === this.policy.feeAccount && o.method === "ft_transfer";
       const fees = seen.outflows.filter(isFee), rest = seen.outflows.filter((o) => !isFee(o));
       if (fees.length) withinCaps(this.policy.feeCaps ?? {}, fee, fees);
@@ -140,7 +140,7 @@ export class WalletSigner {
 
   /**
    * The owner's passkey names one public key to be added to the account as a recovery key. The owner makes the key in their own browser
-   * and keeps it; MooPay and this signer never see the secret half. With it the owner can move their funds with any NEAR wallet even if
+   * and keeps it; moopay and this signer never see the secret half. With it the owner can move their funds with any NEAR wallet even if
    * this signer is down or every passkey is lost. It bypasses the caps, which is why only a passkey can approve it, one key at a time.
    */
   async recoveryKey(userId: string, publicKey: string, a: Approval): Promise<void> {

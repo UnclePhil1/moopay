@@ -9,7 +9,7 @@ import { randomBytes } from "@noble/hashes/utils.js";
  *     so guessing the code means paying that cost for every guess.
  *   - The file holds no secret in the clear: only the public account name, the salt, the nonce and the ciphertext.
  *   - The account name is bound in as associated data, so a file cannot be edited to point at another account.
- *   - Opening it needs only this file and the code. No MooPay server is involved, so if MooPay is gone the user can still
+ *   - Opening it needs only this file and the code. No moopay server is involved, so if moopay is gone the user can still
  *     reach their money: open the file (src/web/src/recover.ts runs this same function in the browser), import the key
  *     into any NEAR wallet, and move the funds.
  *

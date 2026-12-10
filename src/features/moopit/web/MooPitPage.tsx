@@ -16,7 +16,7 @@ const PitCanvas = lazy(() => import("./components/PitCanvas"));
 
 type View = "house" | "mine";
 
-/** The MooPay account's device token, kept by the chat page on this same origin. It never leaves this site. */
+/** The moopay account's device token, kept by the chat page on this same origin. It never leaves this site. */
 function authHeader(): Record<string, string> {
   try {
     const t = sessionStorage.getItem("moopay.device") || localStorage.getItem("moopay.device");

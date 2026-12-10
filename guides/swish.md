@@ -25,10 +25,10 @@ MagicBlock or Privacy Cash (not Umbra). Swish itself charges nothing; withdraw g
 Options: `recipient, amount, token, reference, label, compact, onSuccess, onError, onClose`.
 Payer needs the token plus a little SOL for gas.
 
-## What to borrow for MooPay
+## What to borrow for moopay
 - **Claim link** UX: sender creates a link carrying a secret; receiver redeems to any address. This is the
   closest product analogue to `mint_private_claim_deposit`.
 - Protocol-router abstraction: one interface, several backends chosen by asset/fee/availability.
-  MooPay's equivalent is 1Click (NEAR Intents) choosing the solver.
+  moopay's equivalent is 1Click (NEAR Intents) choosing the solver.
 - Sponsored gas for the receiver.
 - Per-route fee table surfaced to the user before confirming.

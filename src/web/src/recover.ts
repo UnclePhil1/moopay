@@ -1,6 +1,6 @@
 import { openBackup, type Backup } from "../../agent/recovery.js";
 
-/* The offline recovery page: opens a MooPay backup file in this browser. Nothing is sent anywhere. */
+/* The offline recovery page: opens a moopay backup file in this browser. Nothing is sent anywhere. */
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const say = (t: string, bad = false): void => { const o = $("out"); o.textContent = t; o.className = bad ? "bad" : "ok"; };
 
@@ -14,6 +14,6 @@ $("open").addEventListener("click", () => {
       const k = openBackup(JSON.parse(t) as Backup, code);
       $("acct").textContent = k.accountId; $("key").textContent = k.secretKey;
       $("result").hidden = false; say("Opened. Import the key into a NEAR wallet, then move your money.");
-    }).catch((e: unknown) => say(e instanceof Error && !(e instanceof SyntaxError) ? e.message : "That file is not a MooPay backup.", true));
+    }).catch((e: unknown) => say(e instanceof Error && !(e instanceof SyntaxError) ? e.message : "That file is not a moopay backup.", true));
   }, 30);
 });

@@ -23,7 +23,7 @@ When you ask for a payment, four things happen.
 ## Who holds the money
 
 - In the agent wallet, the money sits in a NEAR account made for you. See [Agent wallet](/docs/guides/your-account/agent-wallet).
-- In the pay window, the money moves from your own wallet. MooPay never holds it.
+- In the pay window, the money moves from your own wallet. moopay never holds it.
 
 ## Where the AI fits
 

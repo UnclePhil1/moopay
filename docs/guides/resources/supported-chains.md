@@ -1,6 +1,6 @@
 ---
 title: "Supported chains"
-description: "Check which chains and coins MooPay can pay and accept."
+description: "Check which chains and coins moopay can pay and accept."
 ---
 
 | Chain | Send to it | Pay from it | Private claims |
@@ -15,5 +15,5 @@ description: "Check which chains and coins MooPay can pay and accept."
 Coins include the chain coins, USDC, USDT and others that 1Click supports. Ask `Which assets can I use on Solana?` and the agent looks up the live list.
 
 :::note
-MooPay runs on mainnet only. There is no test network mode.
+moopay runs on mainnet only. There is no test network mode.
 :::

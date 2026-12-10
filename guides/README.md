@@ -1,6 +1,6 @@
-# MooPay guides — index
+# moopay guides — index
 
-Read-only reference for building MooPay. See `../PROMPT.md` for the build prompt.
+Read-only reference for building moopay. See `../PROMPT.md` for the build prompt.
 
 ## Protocol architecture (written from source I read, not executed)
 | File | Covers |

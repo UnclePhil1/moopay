@@ -115,10 +115,10 @@ export function drawCard(canvas: HTMLCanvasElement, t: ClosedTrade, solUsd: numb
   c.textBaseline = "alphabetic";
   c.fillStyle = "#F8FAFC";
   c.font = `800 46px ${SANS}`;
-  c.fillText("MooPit", 64, 100);
+  c.fillText("moopit", 64, 100);
   c.fillStyle = "#94A3B8";
   c.font = `600 15px ${MONO}`;
-  c.fillText("BY MOOPAY • AI TRADING AGENT", 66, 128);
+  c.fillText("by moopay • AI TRADING AGENT", 66, 128);
 
   // exit badge, top right
   c.font = `700 17px ${MONO}`;

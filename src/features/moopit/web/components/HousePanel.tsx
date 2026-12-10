@@ -86,12 +86,12 @@ export default function HousePanel({ snap, open, onToggle, title = "AUTOPILOT 24
             <div className="text-[12px] leading-relaxed text-slate-300">
               {mine.signedIn ? (
                 <>
-                  <p>Your own paper agent trades 10 SOL on live CoinGecko data and Jupiter quotes, around the clock, even when this page is closed. It is tied to your MooPay account and holds no key and no real funds.</p>
+                  <p>Your own paper agent trades 10 SOL on live CoinGecko data and Jupiter quotes, around the clock, even when this page is closed. It is tied to your moopay account and holds no key and no real funds.</p>
                   <button onClick={() => mine.onAction("start")} className="mt-3 w-full rounded-full border border-emerald-400 bg-emerald-400 px-3 py-2 font-mono text-[11px] font-bold tracking-wider text-black">START MY AGENT</button>
                 </>
               ) : (
                 <>
-                  <p>Your agent is saved to your MooPay account, so it needs one. Open MooPay once on this device, then come back here.</p>
+                  <p>Your agent is saved to your moopay account, so it needs one. Open moopay once on this device, then come back here.</p>
                   <a href="/agent" className="mt-3 block w-full rounded-full border border-white/20 px-3 py-2 text-center font-mono text-[11px] font-bold tracking-wider text-slate-100 hover:bg-white/10">OPEN MOOPAY</a>
                 </>
               )}
@@ -115,7 +115,7 @@ export default function HousePanel({ snap, open, onToggle, title = "AUTOPILOT 24
               <div className="my-2"><Sparkline points={s.equity} /></div>
               <p className="mb-1 font-mono text-[10px] tracking-widest text-slate-500">LEDGER · tap a line for the proof</p>
               <ul>{s.ledger.length ? s.ledger.map((e) => <Row key={e.id} e={e} />) : <li className="text-[11px] text-slate-500">No calls yet. The first scan is under way.</li>}</ul>
-              <p className="mt-2 text-[10px] leading-snug text-slate-600">Paper vault, real Jupiter quotes, no real funds. Not financial advice. {mine ? "Saved to your MooPay account." : "Full ledger: /moopit/api/ledger"}</p>
+              <p className="mt-2 text-[10px] leading-snug text-slate-600">Paper vault, real Jupiter quotes, no real funds. Not financial advice. {mine ? "Saved to your moopay account." : "Full ledger: /moopit/api/ledger"}</p>
             </>
           ) : null}
           </>

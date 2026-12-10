@@ -7,7 +7,7 @@ export interface SignerPolicy {
   caps: Record<string, Cap>;
   /** What may be signed with no passkey signature: the whole allowance for an account without a passkey, and for scheduled runs. Unlisted assets always need one. */
   unattended: Record<string, Cap>;
-  /** MooPay's own fee account. Fee transfers to it are taken after a payment lands, with nobody there to sign, so they get their own small allowance. */
+  /** moopay's own fee account. Fee transfers to it are taken after a payment lands, with nobody there to sign, so they get their own small allowance. */
   feeAccount?: string;
   feeCaps?: Record<string, Cap>;
 }

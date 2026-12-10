@@ -97,7 +97,7 @@ export function earnPoints(u: UserRec): number {
   return added;
 }
 
-/** Words nobody may take as a wallet name, so no one can pose as MooPay, a chain or a service. */
+/** Words nobody may take as a wallet name, so no one can pose as moopay, a chain or a service. */
 const RESERVED = new Set(["moopay", "moopayagent", "moo", "admin", "administrator", "support", "help", "team", "staff", "official", "security", "root", "system", "agent", "bot", "wallet", "near", "bitcoin", "btc", "ethereum", "eth", "solana", "sol", "usdc", "usdt", "rhea", "rnear", "stake", "pay", "payment", "claim", "mod", "www", "api", "app", "test", "null", "undefined"]);
 
 /** Why a wallet name cannot be used, in words for the user; undefined when it is fine. */

@@ -50,7 +50,7 @@ export class Passkeys {
 
   async registerOptions(u: UserRec, origin: string): Promise<PublicKeyCredentialCreationOptionsJSON> {
     const o = await generateRegistrationOptions({
-      rpName: "MooPay", rpID: this.where(origin).rpID, userName: u.accountId.slice(0, 20), userDisplayName: "MooPay wallet", userID: unb64(u.id.slice(0, 43).padEnd(43, "A")),
+      rpName: "moopay", rpID: this.where(origin).rpID, userName: u.accountId.slice(0, 20), userDisplayName: "moopay wallet", userID: unb64(u.id.slice(0, 43).padEnd(43, "A")),
       attestationType: "none",
       authenticatorSelection: { residentKey: "required", userVerification: "required" },
       excludeCredentials: (u.passkeys ?? []).map((p) => ({ id: p.id, ...(p.transports ? { transports: p.transports as AuthenticatorTransport[] } : {}) })),

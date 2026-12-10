@@ -15,7 +15,7 @@ await build({
   inject: ["src/web/src/shim.js"],
   logLevel: "info",
 });
-// MooPit styles: Tailwind scans the feature's own files and writes one stylesheet next to the bundle.
+// moopit styles: Tailwind scans the feature's own files and writes one stylesheet next to the bundle.
 const css = spawnSync(process.execPath, ["node_modules/@tailwindcss/cli/dist/index.mjs", "-i", "src/features/moopit/web/moopit.css", "-o", `${out}/moopit.css`, "--minify"], { stdio: "inherit" });
 if (css.status !== 0) process.exit(css.status ?? 1);
 copyFileSync("node_modules/@near-wallet-selector/modal-ui/styles.css", `${out}/modal-ui.css`);

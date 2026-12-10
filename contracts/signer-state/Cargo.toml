@@ -3,7 +3,7 @@ name = "moopay-signer-state"
 version = "0.1.0"
 edition = "2021"
 license = "AGPL-3.0-only"
-description = "On-chain record of the MooPay TEE signer's per-user state (passkeys, strict mode, lock, daily totals), so a rolled-back disk cannot reset it."
+description = "On-chain record of the moopay TEE signer's per-user state (passkeys, strict mode, lock, daily totals), so a rolled-back disk cannot reset it."
 publish = false
 
 [lib]

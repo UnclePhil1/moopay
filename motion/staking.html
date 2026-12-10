@@ -17,7 +17,7 @@
 <canvas id="c" width="1080" height="1080"></canvas>
 <script>
 /*
-  MooPay staking bumper. 1080x1080, 20.00s, 120 BPM, loops (frame 0 == frame 20).
+  moopay staking bumper. 1080x1080, 20.00s, 120 BPM, loops (frame 0 == frame 20).
   Everything is drawn by seek(t), a pure function of time. No transitions, no timers for state.
   ?t=3.2   show one still     ?sub=1   fewer motion blur subframes     R   record a WebM of one loop
 */
@@ -245,7 +245,7 @@ function sceneE(ctx, t, acc) {
   [10, 26].forEach((cx, n) => { ctx.beginPath(); ctx.arc(540 + (cx - 18) * k, cy, 8 * k, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * clamp(rn - n * 0.06), false); ctx.stroke(); });
   ctx.restore();
   ink(ctx, LL, (i) => seq(t, 15 + i * stag(7), 19.4 + i * 0.03, { dist: 200, f: 2.4, z: 0.6 }), t < 15.5 ? acc : 0);
-  crumb(ctx, "MOOPAY.CASH/AGENT", 540, 724, t, 16.25, 19.5, { align: "center", color: C.mute });
+  crumb(ctx, "moopay.cash/agent", 540, 724, t, 16.25, 19.5, { align: "center", color: C.mute });
   crumb(ctx, "/STAKE", 1008, 112, t, 16.5, 19.4, { align: "right", color: C.mute });
   ctx.restore();
 }
@@ -255,7 +255,7 @@ function chrome(ctx, t) {
   const a = clamp(t / 0.5) * (1 - clamp((t - 19.5) / 0.4)); if (a <= 0) return;
   const dark = t >= 7 && t < 10.5, col = dark ? C.bg : C.fg, dim = dark ? C.bg : C.mute;
   ctx.save(); ctx.globalAlpha = a;
-  crumb(ctx, "MOOPAY / STAKING", 72, 64, 99, 0, 100, { color: col, size: 22 });
+  crumb(ctx, "moopay / STAKING", 72, 64, 99, 0, 100, { color: col, size: 22 });
   const tc = `00:${String(Math.floor(t)).padStart(2, "0")}.${String(Math.floor((t % 1) * 100)).padStart(2, "0")}`;
   crumb(ctx, tc, 1008, 64, 99, 0, 100, { align: "right", color: dim, size: 22 });
   const bi = Math.floor(t / BEAT) % 16;

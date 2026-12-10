@@ -19,7 +19,7 @@ const printError = console.error.bind(console);
 console.error = (...a: unknown[]) => { if (a.length === 1 && (a[0] as { name?: string } | undefined)?.name === "AccountDoesNotExistError") return; printError(...a); };
 
 /*
- * NEAR operations on a per-note account. MooPay holds no key: the note account's key is derived
+ * NEAR operations on a per-note account. moopay holds no key: the note account's key is derived
  * from the claim secret, so the transfer is signed by whoever presents that secret. Chain
  * Signatures is not involved on this path (NEAR accounts sign natively); see signer.ts.
  */

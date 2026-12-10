@@ -3,7 +3,7 @@ title: "moo points"
 description: "Earn moo points for every payment above $10 that your agent finishes."
 ---
 
-moo points are a count of how much you use MooPay. A reward program will use them later. Nothing can be redeemed yet.
+moo points are a count of how much you use moopay. A reward program will use them later. Nothing can be redeemed yet.
 
 ## How you earn
 

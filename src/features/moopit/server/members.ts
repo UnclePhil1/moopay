@@ -1,5 +1,5 @@
 /**
- * One paper agent per MooPay account, running on the server around the clock and kept across restarts.
+ * One paper agent per moopay account, running on the server around the clock and kept across restarts.
  * It holds numbers only: a paper vault, positions, a ledger. It holds no key, touches no wallet and moves no money.
  * The account is identified by the same device token the chat page uses; this file never sees the token, only the account id.
  */

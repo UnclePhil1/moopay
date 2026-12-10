@@ -1,6 +1,6 @@
 ---
 title: "Run it yourself"
-description: "Start your own copy of MooPay on your machine."
+description: "Start your own copy of moopay on your machine."
 ---
 
 You need Node 22 and an AI key.

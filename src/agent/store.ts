@@ -106,7 +106,7 @@ export class AgentStore {
   /** Every payment ever made (a user's list keeps only the latest 100) and the most each wallet has held, in cents. For the team's numbers; kept forever. */
   private ledger = new Map<string, Payment & { who: string }>();
   private peaks = new Map<string, number>();
-  /** Payments other MooPay runs reported to this one (see report.ts), for the team's numbers page. */
+  /** Payments other moopay runs reported to this one (see report.ts), for the team's numbers page. */
   private remote = new Map<string, Row>();
   private readonly reporter = new Reporter();
   private constructor(private readonly file: SealedFile, private readonly seed: Buffer, users: UserRec[], ledger: Record<string, unknown> = {}, peaks: Record<string, number> = {}, remote: Record<string, unknown> = {}, kv: Record<string, string> = {}) {
@@ -287,7 +287,7 @@ export class AgentStore {
     const code = "moo-" + Array.from(b.subarray(0, 6), (x) => alphabet[x % alphabet.length]).join("");
     this.xCodes.set(code, { id: u.id, exp: now + 15 * 60_000 }); return code;
   }
-  /** Links the X account that posted a valid code. One X account belongs to one MooPay account. */
+  /** Links the X account that posted a valid code. One X account belongs to one moopay account. */
   completeLink(code: string, xId: string, handle: string, now: number): UserRec | undefined {
     const key = "moo-" + code.trim().slice(4).toUpperCase(), c = this.xCodes.get(key);
     const u = c && c.exp > now ? this.users.get(c.id) : undefined;
@@ -302,7 +302,7 @@ export class AgentStore {
   note(u: UserRec, row: Payment): void { this.ledger.set(row.id, { ...row, who: u.id }); }
   history(): { rows: (Payment & { who: string })[]; peaks: Map<string, number>; remote: Row[] } { this.remember(); return { rows: [...this.ledger.values()], peaks: this.peaks, remote: [...this.remote.values()] }; }
 
-  /** Takes in rows reported by other MooPay runs (a laptop test, say). Bad rows are dropped; the same row again replaces the old one. Returns how many were kept. */
+  /** Takes in rows reported by other moopay runs (a laptop test, say). Bad rows are dropped; the same row again replaces the old one. Returns how many were kept. */
   ingest(rows: unknown[]): number {
     let kept = 0;
     for (const r of rows.slice(0, 500) as Partial<Row>[]) {

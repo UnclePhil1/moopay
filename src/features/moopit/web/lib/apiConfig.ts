@@ -1,6 +1,6 @@
 /**
- * Where the MooPit browser code finds its server routes.
- * MOOPIT_API_URL is read at build time (build.js); the default is MooPay's own origin, so no key and no cross-origin call is needed.
+ * Where the moopit browser code finds its server routes.
+ * MOOPIT_API_URL is read at build time (build.js); the default is moopay's own origin, so no key and no cross-origin call is needed.
  * The CoinGecko key lives only on the server and is never part of this bundle.
  */
 declare const __MOOPIT_API_BASE__: string;

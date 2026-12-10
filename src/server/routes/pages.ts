@@ -26,7 +26,7 @@ export const BUNDLES: Record<string, string> = {
 export function sendPage(res: ServerResponse, file: string): void {
   const nonce = randomBytes(16).toString("base64url");
   res.setHeader("content-type", "text/html; charset=utf-8");
-  // MooPit quotes Jupiter swaps straight from the browser (the API sends CORS headers) and draws its floor with canvas textures.
+  // moopit quotes Jupiter swaps straight from the browser (the API sends CORS headers) and draws its floor with canvas textures.
   pageHeaders(res, nonce, file === "moopit.html" ? { connect: ["https://lite-api.jup.ag"], img: ["blob:"] } : {});
   res.end(withNonce(publicFile(file), nonce));
 }

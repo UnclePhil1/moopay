@@ -68,7 +68,7 @@ const FEE_DONE = new Set(["DELIVERED", "CLAIMED", "STAKED"]);
 /** Where the service fee goes. MOOPAY_X_FEE_ACCOUNT is the older name. No fee when neither is set. */
 export const feeAccount = (): string | undefined => process.env["MOOPAY_FEE_ACCOUNT"]?.trim() || process.env["MOOPAY_X_FEE_ACCOUNT"]?.trim() || undefined;
 const bpsEnv = (name: string, dflt: number): number => { const n = Number(process.env[name] ?? dflt); return Number.isFinite(n) && n >= 0 ? n : dflt; };
-/** Fee on payments made in the MooPay chat (default 1%) and through X (default 2%), in basis points. */
+/** Fee on payments made in the moopay chat (default 1%) and through X (default 2%), in basis points. */
 export const CHAT_FEE_BPS = (): number => (feeAccount() ? bpsEnv("MOOPAY_CHAT_FEE_BPS", 100) : 0);
 export const X_FEE_BPS = (): number => (feeAccount() ? bpsEnv("MOOPAY_X_FEE_BPS", 200) : 0);
 const AGENT_KEY_DEFAULT_HOURS = 24 * 7;
@@ -137,14 +137,14 @@ export class AgentOps {
   private holdWhy(ctx: Ctx | undefined): string {
     return ctx?.review ? "I couldn't match that amount to your own words, so please read it and confirm" : "biometric approval is on, so every payment needs your fingerprint, face or PIN";
   }
-  /** MooPay's own fee on a payment from this door, in dollars. */
+  /** moopay's own fee on a payment from this door, in dollars. */
   private moo(amt: number, ctx: Ctx | undefined): { bps: number; fee: number } {
     const bps = ctx?.channel === "x" ? X_FEE_BPS() : CHAT_FEE_BPS();
     return { bps, fee: Math.round((amt * bps) / 100) / 100 };
   }
   private mooRows(amt: number, ctx: Ctx | undefined, more: [string, string][] = [], totalNote = ""): [string, string][] {
     const { bps, fee } = this.moo(amt, ctx);
-    return [...more, ["MooPay fee" + (bps && fee >= 0.01 ? ` (${bps / 100}%)` : ""), fee >= 0.01 ? usd(fee) : "none"], ["Total", usd(amt + (fee >= 0.01 ? fee : 0)) + totalNote]];
+    return [...more, ["moopay fee" + (bps && fee >= 0.01 ? ` (${bps / 100}%)` : ""), fee >= 0.01 ? usd(fee) : "none"], ["Total", usd(amt + (fee >= 0.01 ? fee : 0)) + totalNote]];
   }
   private feeFields(amt: number, fee?: number) { return fee === undefined ? {} : { fees: fee >= 0.005 ? usd(fee) : "none added", total: usd(amt + (fee >= 0.005 ? fee : 0)), feeUsd: fee }; }
 
@@ -251,7 +251,7 @@ export class AgentOps {
     const hidden = Boolean(u.tee && !u.tee.passkey);
     if (hidden) todo.push("Add a passkey (Settings, Secure this wallet) to get your wallet address. Nothing can be received until then, so no money is ever left unprotected");
     else if (totalUsd < 0.01) todo.push("Add money: tell me \"add $20 from my Solana (or Ethereum, Bitcoin) wallet\", or send NEAR, USDC or USDT on the NEAR network to the address");
-    else if (nat < MIN_GAS && tok > 0n && !this.sponsor) todo.push("To pay network fees automatically, MooPay needs the operator's fee sponsor, or about 0.1 NEAR sent to the same address");
+    else if (nat < MIN_GAS && tok > 0n && !this.sponsor) todo.push("To pay network fees automatically, moopay needs the operator's fee sponsor, or about 0.1 NEAR sent to the same address");
     if (!u.rules.payoutAddress) todo.push("Tell me your own NEAR wallet so I can send back anything above your float");
     const data = {
       address: hidden ? "" : u.accountId, explorer: hidden ? "" : "https://nearblocks.io/address/" + u.accountId, needsPasskey: hidden, legacy: this.store.usesSigner && !u.tee, balanceUsd: totalUsd.toFixed(2), rules: u.rules,
@@ -316,7 +316,7 @@ export class AgentOps {
     if (d.action === "deny") return { result: { status: "denied", reason: d.reason, hint: "The user can raise the limit with update_rules (needs their approval)." } };
     const what = coinUnits ? `${p.amount} ${sym}` : usd(amt);
     const mf = this.moo(amt, ctx);
-    const pf = approved ? undefined : await preflight(this.near, u, { chain, recipient: p.recipient, what, sym, receive: expected, private: priv, pay: usd((quote ? Math.max(quote.payUsd, amt) : amt) + (mf.fee >= 0.01 ? mf.fee : 0)), fees: [quote && quote.payUsd - amt >= 0.005 ? `${usd(quote.payUsd - amt)}${mf.fee >= 0.01 ? " network and swap" : ""}` : "", mf.fee >= 0.01 ? `${usd(mf.fee)} MooPay (${mf.bps / 100}%)` : ""].filter(Boolean).join(" + ") || "none added" });
+    const pf = approved ? undefined : await preflight(this.near, u, { chain, recipient: p.recipient, what, sym, receive: expected, private: priv, pay: usd((quote ? Math.max(quote.payUsd, amt) : amt) + (mf.fee >= 0.01 ? mf.fee : 0)), fees: [quote && quote.payUsd - amt >= 0.005 ? `${usd(quote.payUsd - amt)}${mf.fee >= 0.01 ? " network and swap" : ""}` : "", mf.fee >= 0.01 ? `${usd(mf.fee)} moopay (${mf.bps / 100}%)` : ""].filter(Boolean).join(" + ") || "none added" });
     if (pf?.missing) return { result: { status: "denied", reason: `${p.recipient} does not exist on NEAR, so money sent there could be lost. Ask the user to check the address.` } };
     if (pf?.warnings.length && d.action === "auto") d = { action: "ask", reason: pf.warnings[0]! };
     // A payment that looks like a drain or a burst cannot go on a "no biometrics" setting: it waits for the user (and a passkey, if they have one).
@@ -541,7 +541,7 @@ export class AgentOps {
   /* ---- the private route (beta): the agent wallet pays into the user's OutLayer wallet, which converts if needed and pays the receiver from a private balance ---- */
   /** Why this payment cannot use the private route, in words for the user; undefined when it can. */
   private privateWhy(u: UserRec, chain: string, nearUsdc: boolean): string | undefined {
-    if (!this.pr) return "The private route isn't switched on for this MooPay yet.";
+    if (!this.pr) return "The private route isn't switched on for this moopay yet.";
     // Only USDC to a NEAR wallet has been run live. Payouts to Solana failed three times in testing, so the rest stays off unless MOOPAY_PRIVATE_ALL=1.
     if (!nearUsdc && process.env["MOOPAY_PRIVATE_ALL"] !== "1") return "The private route (beta) only sends USDC to a NEAR wallet for now. Other chains and coins are not available yet.";
     if (chain === "btc") return "The private route can't pay Bitcoin addresses yet.";
@@ -780,7 +780,7 @@ export class AgentOps {
     } catch { /* the wallet that sends USDC can register it instead */ }
     this.named.push(this.now());
     this.store.setName(u, name, c.id!);
-    this.store.event(u, `Your wallet is now ${c.id}. Copy it and send money to it from any NEAR wallet or another MooPay agent.`);
+    this.store.event(u, `Your wallet is now ${c.id}. Copy it and send money to it from any NEAR wallet or another moopay agent.`);
     return { result: { status: "named", address: c.id } };
   }
 
@@ -792,7 +792,7 @@ export class AgentOps {
       if (patch[k] !== undefined) { if (!(Number(patch[k]) > 0)) throw new MoopayError("INVALID_INPUT", `${k} must be above zero`); next[k] = Number(patch[k]); }
     }
     if (patch.privateSends !== undefined) {
-      if (patch.privateSends && !this.pr) throw new MoopayError("INVALID_INPUT", "The private route isn't switched on for this MooPay yet.");
+      if (patch.privateSends && !this.pr) throw new MoopayError("INVALID_INPUT", "The private route isn't switched on for this moopay yet.");
       if (patch.privateSends) next.privateSends = true; else delete next.privateSends;
     }
     for (const k of ["allowedChains", "allowedAssets"] as const) {
@@ -916,9 +916,9 @@ export class AgentOps {
   linkX(u: UserRec): Out {
     this.active(u);
     const handle = process.env["X_BOT_HANDLE"];
-    if (!handle) return { result: { status: "not_available", reason: "The X agent isn't switched on for this MooPay." } };
+    if (!handle) return { result: { status: "not_available", reason: "The X agent isn't switched on for this moopay." } };
     const code = this.store.linkCode(u, this.now());
-    return { result: { status: "code_ready", code, linked: u.x?.handle ?? null, steps: `Post this from your X account (it works for 15 minutes): @${handle} link ${code}`, note: "Tell the user to post exactly that from the X account they want to link. Anyone who holds that account can then ask MooPay to move money inside the user's rules, so only link an account they keep safe." } };
+    return { result: { status: "code_ready", code, linked: u.x?.handle ?? null, steps: `Post this from your X account (it works for 15 minutes): @${handle} link ${code}`, note: "Tell the user to post exactly that from the X account they want to link. Anyone who holds that account can then ask moopay to move money inside the user's rules, so only link an account they keep safe." } };
   }
   unlinkX(u: UserRec): Out { const was = u.x?.handle; delete u.x; this.store.save(); return { result: { status: "unlinked", was: was ?? null } }; }
   /** Marks payments made since `had` with the service fee rate they owe. The worker takes the fee once the payment has landed. */
@@ -1046,7 +1046,7 @@ export class AgentOps {
    * the money back to this same wallet, so they need no approval.
    */
   private async stakeEnclave(u: UserRec, nearAmt: bigint, amt: number, approved: boolean, who: Who, ctx?: Ctx): Promise<Out> {
-    if (who.ak) throw new MoopayError("INVALID_INPUT", "An agent key can't stake from a wallet held by the secure signer. Stake from the MooPay app.");
+    if (who.ak) throw new MoopayError("INVALID_INPUT", "An agent key can't stake from a wallet held by the secure signer. Stake from the moopay app.");
     const have = await this.near.nearBalance(u.accountId);
     if (have < nearAmt + STAKE_GAS_ROOM) throw new MoopayError("NOTE_NOT_FUNDED", `Staking from this wallet uses the NEAR it holds, and it needs ${fmt(nearAmt + STAKE_GAS_ROOM, 24, 3)} NEAR (the stake plus about 0.1 NEAR for fees, most of which comes back). It holds ${fmt(have, 24, 3)} NEAR. Add NEAR to ${u.accountId} and try again.`);
     const shown = fmt(nearAmt, 24, 4);
@@ -1065,7 +1065,7 @@ export class AgentOps {
     const rnear = fmt(got > 0n ? got : (nearAmt * 10n ** 24n) / price, 24, 4), apy = await rnearApy();
     const pay: Payment = { id: id(), kind: "stake", amountUsd: amt, chain: "near", recipient: u.accountId, status: "STAKED", createdAt: this.now(), txHash: tx.txHash, settled: true, expected: `${rnear} rNEAR` };
     u.payments.unshift(pay); u.payments.length = Math.min(u.payments.length, 100); this.earn(u); this.store.save();
-    return { result: { status: "staked", staked: `${shown} NEAR`, receives: `${rnear} rNEAR`, to: u.accountId, ...(apy ? { apyPercent: apy } : {}), note: "the rNEAR is in the user's MooPay wallet; to take it out, call unstake_rnear (no approval needed, the NEAR comes back to the same wallet after a day or two)" }, card: { kind: "stake", staked: shown, rnear, to: u.accountId, apy, tx: EXPLORER.near + tx.txHash } };
+    return { result: { status: "staked", staked: `${shown} NEAR`, receives: `${rnear} rNEAR`, to: u.accountId, ...(apy ? { apyPercent: apy } : {}), note: "the rNEAR is in the user's moopay wallet; to take it out, call unstake_rnear (no approval needed, the NEAR comes back to the same wallet after a day or two)" }, card: { kind: "stake", staked: shown, rnear, to: u.accountId, apy, tx: EXPLORER.near + tx.txHash } };
   }
 
   /** Staking with money from the user's own wallet on any chain: one pay window, payout wallet first, then the agent stakes what lands. */
@@ -1157,7 +1157,7 @@ export class AgentOps {
   /** Unstaking from a wallet held by the secure signer: the rNEAR is in this wallet, the NEAR comes back to it, and nothing leaves, so no passkey is asked. */
   private async unstakeEnclave(u: UserRec, p: { amount?: string | undefined }): Promise<Out> {
     const [held, price] = await Promise.all([this.near.ftBalance(RNEAR, u.accountId), rnearPrice((c, m) => this.near.view(c, m) as Promise<unknown>)]);
-    if (held <= 0n) throw new MoopayError("INVALID_INPUT", "Your MooPay wallet holds no rNEAR.");
+    if (held <= 0n) throw new MoopayError("INVALID_INPUT", "Your moopay wallet holds no rNEAR.");
     const units = p.amount ? parseDecimal(p.amount, 24) : held;
     if (units <= 0n || units > held) throw new MoopayError("INVALID_INPUT", `Your wallet holds ${fmt(held, 24, 4)} rNEAR.`);
     const worth = (units * price) / 10n ** 24n, all = units === held;
@@ -1357,7 +1357,7 @@ export class AgentOps {
     const asset = p.asset ?? "USDC";
     const bio = this.bio(u, ctx, {});
     if ((to !== u.rules.payoutAddress || bio) && !approved)
-      return this.ask(u, "withdraw", { ...p, to }, `Withdraw ${asset === "NEAR" ? "your NEAR" : p.amountUsd ? usd(Number(p.amountUsd)) : "everything"} to ${to}`, to !== u.rules.payoutAddress ? "a wallet that isn't your payout wallet" : this.holdWhy(ctx), undefined, bio, [["Network fee", "a few thousandths of a NEAR, paid from the wallet"], ["MooPay fee", "none"]]);
+      return this.ask(u, "withdraw", { ...p, to }, `Withdraw ${asset === "NEAR" ? "your NEAR" : p.amountUsd ? usd(Number(p.amountUsd)) : "everything"} to ${to}`, to !== u.rules.payoutAddress ? "a wallet that isn't your payout wallet" : this.holdWhy(ctx), undefined, bio, [["Network fee", "a few thousandths of a NEAR, paid from the wallet"], ["moopay fee", "none"]]);
     const b = await this.balances(u);
     const k = this.store.keyOf(u);
     let r: { txHash: string }; let shown: number;
@@ -1425,7 +1425,7 @@ export class AgentOps {
     const expected = `${fmt(out, dest.decimals)} ${dest.symbol}`;
     u.payments.unshift({ id: id(), kind: "send", amountUsd: Number(p.amountUsd), chain: to, recipient: p.recipient, status: "AWAITING_YOUR_DEPOSIT", createdAt: this.now(), depositAddress: q.depositAddress, expected });
     this.store.save();
-    const card = this.depositCard(q.depositAddress, units, token, from, { deadline: q.quoteExpiresAt, depositMemo: q.depositMemo }, `${p.recipient.slice(0, 8)}… gets exactly ${expected}`, "Send exactly this amount from your own wallet. MooPay holds nothing: it goes straight to the receiver.");
+    const card = this.depositCard(q.depositAddress, units, token, from, { deadline: q.quoteExpiresAt, depositMemo: q.depositMemo }, `${p.recipient.slice(0, 8)}… gets exactly ${expected}`, "Send exactly this amount from your own wallet. moopay holds nothing: it goes straight to the receiver.");
     return { result: { status: "awaiting_your_deposit", sendExactly: `${card["amount"]} ${token.symbol}`, to: q.depositAddress, receiverGets: expected, expires: q.quoteExpiresAt, ...(q.depositMemo ? { memo: q.depositMemo } : {}) }, card };
   }
 

@@ -1,4 +1,4 @@
-//! MooPay signer state.
+//! moopay signer state.
 //!
 //! The TEE signer keeps each user's passkeys, strict mode, lock flag and daily totals here, so the host that runs the
 //! enclave cannot roll its disk back to an older state and reset a limit. The signer reads a user's entry before every

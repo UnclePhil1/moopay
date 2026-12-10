@@ -3,7 +3,7 @@
  *
  * The page builds the challenge itself, from the payment it shows and a one-time nonce the signer issued, and hashes it exactly the
  * way the signer does (src/signer/passkeys.ts: flowsText, mandateChallenge, actionChallenge). A test keeps the two in step. If the
- * MooPay server lied about the payment, the nonce or the user, the signature would not match what the signer expects, and the
+ * moopay server lied about the payment, the nonce or the user, the signature would not match what the signer expects, and the
  * signer would refuse it.
  *
  * This module has no browser-only imports, so the same code runs in the page and in the tests.

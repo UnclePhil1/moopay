@@ -1,4 +1,4 @@
-// Encrypted backup of MooPay's state. Usage:
+// Encrypted backup of moopay's state. Usage:
 //   BACKUP_KEY=... node scripts/backup.mjs backup <state-file> <out.enc>     (state-file is STATE_FILE, e.g. /data/moopay-state.json)
 //   BACKUP_KEY=... node scripts/backup.mjs restore <in.enc> <state-file>
 // It bundles <state-file>.agent.json, .claims.json, .stats.json and the two .seed files, encrypted with AES-256-GCM.

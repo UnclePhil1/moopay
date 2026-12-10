@@ -1,22 +1,22 @@
-# MooPay
+# moopay
 
-**The AI payments agent with a safety layer built in.** Tell it who to pay and how much, in plain text. MooPay sends it across chains, splits it between people, schedules it, stakes it, or hands it over as a private claim, while your own device (fingerprint, face or PIN) stays in charge of every payment.
+**The AI payments agent with a safety layer built in.** Tell it who to pay and how much, in plain text. moopay sends it across chains, splits it between people, schedules it, stakes it, or hands it over as a private claim, while your own device (fingerprint, face or PIN) stays in charge of every payment.
 
-Live at [moopay.cash](https://moopay.cash). Reach the agent in the web chat, from X, through an MCP client, or over an API key. MooPay also runs **[MooPit](#moopit-autonomous-long-tail-trading-on-solana)**, an autonomous long-tail trading floor for Solana, powered by CoinGecko on-chain data.
+Live at [moopay.cash](https://moopay.cash). Reach the agent in the web chat, from X, through an MCP client, or over an API key. moopay also runs **[moopit](#moopit-autonomous-long-tail-trading-on-solana)**, an autonomous long-tail trading floor for Solana, powered by CoinGecko on-chain data.
 
 | | |
 | --- | --- |
 | Product | [moopay.cash](https://moopay.cash) |
-| MooPit | [moopay.cash/moopit](https://moopay.cash/moopit) |
+| moopit | [moopay.cash/moopit](https://moopay.cash/moopit) |
 | Demo video | [Watch on X](https://x.com/moopaydotcash/status/2121242873270071778) |
 | Documentation | `/docs` on the running site (source in [`docs/`](docs/)) |
 | Security policy | [SECURITY.md](SECURITY.md) |
 
-> **Status: early and unaudited.** MooPay is live and moving real money at small scale. Nobody outside the project has audited the code. Read [Trust boundaries](#trust-boundaries) before you put anything in.
+> **Status: early and unaudited.** moopay is live and moving real money at small scale. Nobody outside the project has audited the code. Read [Trust boundaries](#trust-boundaries) before you put anything in.
 
-## MooPit: autonomous long-tail trading on Solana
+## moopit: autonomous long-tail trading on Solana
 
-MooPit is MooPay's trading product, live at [moopay.cash/moopit](https://moopay.cash/moopit). It is a team of four AI traders that scans the long tail of Solana tokens around the clock, argues about each candidate, and trades a **paper vault** at real Jupiter prices. Every decision is grounded in [CoinGecko](https://www.coingecko.com/en/api) on-chain data, and every call in the ledger lists the endpoints and numbers it rests on.
+moopit is moopay's trading product, live at [moopay.cash/moopit](https://moopay.cash/moopit). It is a team of four AI traders that scans the long tail of Solana tokens around the clock, argues about each candidate, and trades a **paper vault** at real Jupiter prices. Every decision is grounded in [CoinGecko](https://www.coingecko.com/en/api) on-chain data, and every call in the ledger lists the endpoints and numbers it rests on.
 
 It is built for people who trade new Solana tokens and want an agent that does the screening, sizing and exiting by rule, with the risk on screen: a trader who wants to test a playbook before risking money, a community that wants to watch a strategy run in public, and a builder who wants a reference for a data-driven agent.
 
@@ -24,11 +24,11 @@ It is built for people who trade new Solana tokens and want an agent that does t
 | --- | --- |
 | Live | [moopay.cash/moopit](https://moopay.cash/moopit) |
 | Code | [`src/features/moopit/`](src/features/moopit/) |
-| Money | Paper only. No MooPay funds, no NEAR account, no private key. |
+| Money | Paper only. No moopay funds, no NEAR account, no private key. |
 | Data | CoinGecko on-chain API (12 endpoints, listed below), server side only |
 | Execution | Real Jupiter quotes for every fill and exit |
 
-![MooPit trading floor](./docs/media/moopit-floor.png)
+![moopit trading floor](./docs/media/moopit-floor.png)
 *The house agent at `/moopit`. Ironclad raises a rug alert and blocks the buy. The header and ledger carry the CoinGecko attribution.*
 
 ### The four agents
@@ -45,11 +45,11 @@ The brain (`src/features/moopit/server/brain.ts`) is a deterministic rules engin
 ### Two agents, one custom desk
 
 - **The house agent** trades a public 10 SOL paper vault 24/7 on the server. Anyone can watch it at `/moopit`.
-- **My agent** is a paper agent tied to your MooPay account. It keeps trading with the page closed. It has Fund (refill the vault), Setup, Auto-trade, Sell all and a Share PnL card for each closed trade.
-- **Custom Agent Desk** lets a trader write a playbook in plain words in the MooPay chat (`/custom agent`, then `Launch custom desk: ...`). A deterministic parser turns it into rules for the four agents: a market-cap ceiling, a liquidity floor, themes (AI, meme), a top-10 holder limit, scout-probe size, a break-even trigger, or news-only entries. The playbook can only tighten Ironclad's hard floor, never loosen it. It is unlimited and free in paper mode, with a 3-day trial in live mode.
+- **My agent** is a paper agent tied to your moopay account. It keeps trading with the page closed. It has Fund (refill the vault), Setup, Auto-trade, Sell all and a Share PnL card for each closed trade.
+- **Custom Agent Desk** lets a trader write a playbook in plain words in the moopay chat (`/custom agent`, then `Launch custom desk: ...`). A deterministic parser turns it into rules for the four agents: a market-cap ceiling, a liquidity floor, themes (AI, meme), a top-10 holder limit, scout-probe size, a break-even trigger, or news-only entries. The playbook can only tighten Ironclad's hard floor, never loosen it. It is unlimited and free in paper mode, with a 3-day trial in live mode.
 
-![Custom agent builder in the MooPay chat](./docs/media/moopit-desk-builder.png)
-*A playbook written in the MooPay chat becomes a running desk.*
+![Custom agent builder in the moopay chat](./docs/media/moopit-desk-builder.png)
+*A playbook written in the moopay chat becomes a running desk.*
 
 ![A custom desk running on the floor](./docs/media/moopit-custom-desk.png)
 *"My agent" with the custom desk active.*
@@ -96,7 +96,7 @@ The numbers are meant to be checked, so the rules are fixed and visible.
 
 ### Operating it
 
-`/stat` (set `MOOPAY_STAT_PASSWORD`) is the team page. For MooPit it shows the house agent with a **Sell all** control, paper SOL claimed and refilled, memecoins scanned and rejected, different long-tails traded, volume, profit and loss, win rate, rugs blocked, and the custom agents made. These all-time counters outlive an agent's refill (`moopit-stats.json`).
+`/stat` (set `MOOPAY_STAT_PASSWORD`) is the team page. For moopit it shows the house agent with a **Sell all** control, paper SOL claimed and refilled, memecoins scanned and rejected, different long-tails traded, volume, profit and loss, win rate, rugs blocked, and the custom agents made. These all-time counters outlive an agent's refill (`moopit-stats.json`).
 
 ### Limits, stated plainly
 
@@ -107,7 +107,7 @@ The numbers are meant to be checked, so the rules are fixed and visible.
 
 ### What is new since 1 December 2026
 
-MooPay (payments, the signer, the X agent) predates this. Everything below was built from 1 December 2026 and is separate from the payments code. It lives in `src/features/moopit/`.
+moopay (payments, the signer, the X agent) predates this. Everything below was built from 1 December 2026 and is separate from the payments code. It lives in `src/features/moopit/`.
 
 | Date | What shipped |
 | --- | --- |
@@ -115,24 +115,24 @@ MooPay (payments, the signer, the X agent) predates this. Everything below was b
 | 7 Dec | Wallet flow (smart money, wash-trade veto, tracked-wallet mirroring) and Share PnL cards |
 | 7 Dec | Risk rules: a stop that always closes, DCA off by default, a 6-hour block after a stop |
 | 8 Dec | News radar: CoinGecko trending search with crypto headlines, news-catalyst confidence and scout probes |
-| 9 Dec | Custom Agent Desk: playbooks written in the MooPay chat, with a hard floor they cannot loosen |
+| 9 Dec | Custom Agent Desk: playbooks written in the moopay chat, with a hard floor they cannot loosen |
 | 9 to 10 Dec | Long-tail-only filter, moonbag exits, and the team stats page with all-time counters |
 
 
-## MooPay: the problem
+## moopay: the problem
 
 Paying someone on another chain still means picking a bridge, holding gas on a chain you do not use, and pasting addresses between three apps. Letting an AI agent do it for you is worse. The usual answer is to hand the agent a private key or a card and hope nobody ever talks it into emptying the wallet: a hijacked social account, a stolen browser session, or a web page with hidden instructions is all it takes.
 
-## What MooPay does about it
+## What moopay does about it
 
 - **One request, any chain.** The agent works out amount, chain and receiver from a sentence. Same-chain payments go direct. Cross-chain payments are quoted and delivered through [NEAR Intents (1Click)](https://near-intents.org), so you never bridge by hand.
 - **Float limits.** The agent wallet is a small, capped float (default $500). Anything above it is swept to your own payout wallet. Daily caps, new-recipient limits and a hard per-payment ceiling sit on top.
 - **Biometric approval on every payment.** A passkey (WebAuthn) on your phone or computer signs each payment. The key never leaves your device, and a look-alike site gets nothing.
-- **Keys in hardware.** Wallets live in a Phala TEE (Intel TDX). The enclave signs only what your passkey approved, inside hard per-asset caps. MooPay's server, and its operator, cannot spend without your biometrics.
+- **Keys in hardware.** Wallets live in a Phala TEE (Intel TDX). The enclave signs only what your passkey approved, inside hard per-asset caps. moopay's server, and its operator, cannot spend without your biometrics.
 - **Private claims that refund themselves.** Send a link that only the wallet you name can open. Unclaimed after 24 hours, it expires and refunds you.
 - **The AI does not hold the rules.** Limits, approvals and allow-lists are plain TypeScript that runs before any money moves. The model only picks a tool.
 - **A leash for outside agents.** Third-party AI agents get scoped `mpk_` keys with per-payment, daily and total budgets, an allow-list and an expiry.
-- **You can always get out.** A recovery key you keep offline lets you move your money with any NEAR wallet even if MooPay or the enclave is gone.
+- **You can always get out.** A recovery key you keep offline lets you move your money with any NEAR wallet even if moopay or the enclave is gone.
 - **No sign-up.** The browser holds a random recovery code. Only its hash is stored on the server.
 
 ## Features
@@ -141,7 +141,7 @@ Paying someone on another chain still means picking a bridge, holding gas on a c
 | --- | --- | --- |
 | Cross-chain send | Pay a Bitcoin, Solana, Ethereum, NEAR or other EVM address in any asset 1Click supports. Direct transfer when both sides are on the same chain. | `src/agent/ops.ts`, `src/agent/intents/oneclick.ts`, `src/agent/chains/` |
 | Add money from any chain | Fund the agent wallet from another chain and coin through a 1Click deposit. | `fund_wallet` in `src/ai/tools.ts`, `src/web/src/fund.ts` |
-| Pay from your own wallet | No deposit. Opens a pay window (`/p/<id>`) and you sign with a NEAR, Solana or EVM wallet. MooPay never holds the money. | `src/web/src/pay-logic.ts`, `src/server/routes/pay.ts` |
+| Pay from your own wallet | No deposit. Opens a pay window (`/p/<id>`) and you sign with a NEAR, Solana or EVM wallet. moopay never holds the money. | `src/web/src/pay-logic.ts`, `src/server/routes/pay.ts` |
 | Private claim | A link only the wallet you name can open, by signing with it. Expires after 24 hours and refunds you. NEAR, Solana and EVM; no Bitcoin. | `src/agent/claims.ts`, `src/server/routes/claims.ts`, `src/web/src/claim.ts` |
 | Group payout | Several receivers, chains and assets in one request. `group_claim` makes one link where each wallet opens only its own share. | `group_payout`, `group_claim` in `src/ai/tools.ts` |
 | Scheduled payments | Repeat a payment daily, weekly or monthly. You approve the schedule once with your biometrics; every run then goes through the same rules. | `schedule_payment`, `cancel_schedule` |
@@ -153,11 +153,11 @@ Paying someone on another chain still means picking a bridge, holding gas on a c
 | MCP connector | Five tools over HTTP or stdio for any MCP client: `route_cross_chain_intent`, `mint_private_claim_deposit`, `check_payment`, `check_claim`, `list_supported_assets`. | `src/ai/mcp/` |
 | Voice and language | A microphone button in the chat and a language menu that translates the page and past messages. | `src/web/src/voice.ts`, `src/web/src/langmenu.ts`, `src/server/translate.ts` |
 | Moo points | 10 points per finished payment above $10, once each. | `earnPoints` in `src/agent/policy.ts` |
-| MooPit | Autonomous long-tail trading on Solana: four AI traders, a 24/7 house agent, your own agent and custom desks, on CoinGecko data. See [MooPit](#moopit-autonomous-long-tail-trading-on-solana). | `src/features/moopit/` |
+| moopit | Autonomous long-tail trading on Solana: four AI traders, a 24/7 house agent, your own agent and custom desks, on CoinGecko data. See [moopit](#moopit-autonomous-long-tail-trading-on-solana). | `src/features/moopit/` |
 
 ## Multichain, and where it is going
 
-MooPay is built to be chain-agnostic. Today it is strongest on NEAR, because that is where the agent wallet and the enclave signer live. It already reaches and pays on other chains.
+moopay is built to be chain-agnostic. Today it is strongest on NEAR, because that is where the agent wallet and the enclave signer live. It already reaches and pays on other chains.
 
 | Chain | Today |
 | --- | --- |
@@ -227,10 +227,10 @@ More: [`docs/developers/overview/architecture.md`](docs/developers/overview/arch
 
 An AI agent that can spend money is only as safe as whoever can talk to it. A hijacked X account, a borrowed browser session, a prompt-injected web page or a phished password each become a route to the money. A payment that matters has to be confirmed by something an attacker cannot copy from a distance: your own device, unlocked by you.
 
-MooPay uses **passkeys (WebAuthn)**. The private key lives in your phone or computer, never leaves it, and signs only after the device checks a fingerprint, face or PIN.
+moopay uses **passkeys (WebAuthn)**. The private key lives in your phone or computer, never leaves it, and signs only after the device checks a fingerprint, face or PIN.
 
 - **Every payment needs it while it is on.** With a passkey and the toggle on, no payment from the agent wallet is automatic, however small: sends, group payouts, private sends, claims, group claim links, staking, withdrawals and setting up a repeating payment. This holds on the web and on X, whatever your auto-approve limit says (new accounts start at $0.10).
-- **Every card shows the full cost.** Amount, receiver, what they get, network and swap fees, MooPay's fee and your total.
+- **Every card shows the full cost.** Amount, receiver, what they get, network and swap fees, moopay's fee and your total.
 - **One signature, one payment.** The challenge is random, used once, and tied to that payment, so it cannot be replayed.
 - **Look-alike sites fail.** The browser signs only for `moopay.cash`.
 - **Cloned keys are caught.** The signature counter must go up.
@@ -246,7 +246,7 @@ MooPay uses **passkeys (WebAuthn)**. The private key lives in your phone or comp
 | `/biometrics-web`, `/biometrics-x` | Turns biometric approval on or off for the web app or X. |
 | `/recoverykey` | Makes an offline recovery key (see below). |
 | `/secure` | Moves an older server-held wallet into the enclave. |
-| `/backup`, `/recover` | Download a sealed backup of your wallet key, and open it in the browser with no MooPay server. |
+| `/backup`, `/recover` | Download a sealed backup of your wallet key, and open it in the browser with no moopay server. |
 | `/export` | Shows the wallet key, after your biometrics. |
 | `/unfreeze` | Unfreezes the account, with the recovery code and your passkey. |
 
@@ -256,7 +256,7 @@ A passkey is tied to the site: one made on `localhost` does not work on `moopay.
 
 Most AI payment agents keep a seed on a server and derive every wallet from it. That makes the server the biggest risk: one leaked secret or one rogue operator empties everyone's wallet, and no biometric check helps because the server can sign without asking.
 
-MooPay's wallet key is made and kept inside a **Phala Cloud TEE** (Intel TDX, dstack) with Phala's on-chain key service on Base. The key only reaches code whose hash has been approved on chain, and it is never shown to anyone, including us. The app server only relays requests; the **signer** decides.
+moopay's wallet key is made and kept inside a **Phala Cloud TEE** (Intel TDX, dstack) with Phala's on-chain key service on Base. The key only reaches code whose hash has been approved on chain, and it is never shown to anyone, including us. The app server only relays requests; the **signer** decides.
 
 | Layer inside the signer | What it enforces |
 | --- | --- |
@@ -265,12 +265,12 @@ MooPay's wallet key is made and kept inside a **Phala Cloud TEE** (Intel TDX, ds
 | Hard caps per asset | Per payment and per day, even with a passkey. |
 | Passkey checked inside the enclave | Every payment needs a WebAuthn signature over the exact payment (asset, recipient, amount) and a one-time nonce. A server that changes the recipient after you signed gets a refusal. |
 | State on chain, written first | Passkeys, limits and daily totals sit in a NEAR contract and are written before anything is signed, so a rolled-back disk cannot reset a limit. |
-| Fee allowance | MooPay's own fee is the only thing allowed without a passkey: at most $2 per transfer and $5 a day, to one fixed account. |
+| Fee allowance | moopay's own fee is the only thing allowed without a passkey: at most $2 per transfer and $5 a day, to one fixed account. |
 | Pinned quotes | A cross-chain send or claim is signed for the exact deposit address and amount you saw, and only until the quote expires. |
 
 **Getting out, and staying in control**
 
-- **Recovery key (`/recoverykey`).** Made in your browser, shown once, named to the signer by your passkey. It is a second full-access key on your own NEAR account, so you can withdraw with any wallet if MooPay, Phala or every passkey is lost. It bypasses the caps, so keep it offline. Up to 3 keys.
+- **Recovery key (`/recoverykey`).** Made in your browser, shown once, named to the signer by your passkey. It is a second full-access key on your own NEAR account, so you can withdraw with any wallet if moopay, Phala or every passkey is lost. It bypasses the caps, so keep it offline. Up to 3 keys.
 - **Biometrics before anything sensitive.** The recovery code and recovery key appear only after your passkey says yes.
 - **Older accounts move in one step (`/secure`).** The signer's key is added to your account, your passkey is registered, the chain is checked, and only then is the old server-held key deleted on chain. If any step fails the old key still works. Same address, same money.
 
@@ -278,7 +278,7 @@ MooPay's wallet key is made and kept inside a **Phala Cloud TEE** (Intel TDX, ds
 
 | What the attacker has | Before the enclave | With the wallet in the signer |
 | --- | --- | --- |
-| The MooPay server or its secrets | Everything: it derived every key | No key to take. It can ask the signer, and the signer needs your passkey for each payment. |
+| The moopay server or its secrets | Everything: it derived every key | No key to take. It can ask the signer, and the signer needs your passkey for each payment. |
 | The operator's laptop or cloud login | Everything | Cannot reach the key. Changing the enclave's code needs a public on-chain approval of the new hash. |
 | A stolen browser session | Spend within limits | Nothing moves without your device's biometrics. |
 | A hijacked X account | Start requests | Same, and every payment still needs the passkey. |
@@ -308,7 +308,7 @@ Defaults (`DEFAULT_RULES` in `src/agent/store.ts`): float $500, daily cap $50, n
 4. Amount above the auto-approve limit: ask.
 5. Otherwise: auto.
 
-Also: loosening a rule needs a human (`rulesNeedApproval()`); a new payout wallet takes effect 24 hours after approval; agent keys are checked for revocation, expiry, chain, asset, recipient, per-payment, daily and total budget, and can be IP-restricted; an account can be frozen so nothing leaves; web pages ship with a nonce CSP, `X-Frame-Options: DENY`, HSTS, per-IP rate limits and daily AI message caps. The service fee is 2% on X and 1% in the MooPay chat on sends, claims and stakes from the agent wallet, taken after the payment lands and only when `MOOPAY_FEE_ACCOUNT` is set.
+Also: loosening a rule needs a human (`rulesNeedApproval()`); a new payout wallet takes effect 24 hours after approval; agent keys are checked for revocation, expiry, chain, asset, recipient, per-payment, daily and total budget, and can be IP-restricted; an account can be frozen so nothing leaves; web pages ship with a nonce CSP, `X-Frame-Options: DENY`, HSTS, per-IP rate limits and daily AI message caps. The service fee is 2% on X and 1% in the moopay chat on sends, claims and stakes from the agent wallet, taken after the payment lands and only when `MOOPAY_FEE_ACCOUNT` is set.
 
 ### Prompt-injection and X hardening
 
@@ -327,7 +327,7 @@ The AI is treated as an untrusted translator: it turns a sentence into a typed r
 | Lock from X | `@moopaybot lock` freezes the wallet at once; unlocking needs the passkey | `src/server/x.ts` |
 | Kill switch | Operator halt for X or everything (`POST /admin/emergency-halt`), and an automatic pause on a spike of X requests | `src/security/halt.ts` |
 | Tamper-evident log | Hash-chained log of blocked messages, step-ups, halts, key exports and passkey approvals; an edited line breaks the chain | `src/security/audit.ts` |
-| Offline backup | Wallet key sealed with the recovery code (Argon2id, XChaCha20-Poly1305), openable without the MooPay server | `src/agent/recovery.ts` |
+| Offline backup | Wallet key sealed with the recovery code (Argon2id, XChaCha20-Poly1305), openable without the moopay server | `src/agent/recovery.ts` |
 
 **If an account is compromised**
 
@@ -338,7 +338,7 @@ The AI is treated as an untrusted translator: it turns a sentence into a typed r
 | The browser session or recovery code, no passkey set | At risk inside the limits | At risk once they add their own passkey, which is why you should set one up now |
 | The browser session or recovery code, passkey set | Payments, rule changes, adding a passkey and key export all need your device | Protected by the passkey |
 | The phone, unlocked, with fingerprint or PIN | At risk: that is physical access | At risk |
-| The MooPay server or its `SEED_KEY` secret | Enclave accounts: no key to take. **Older accounts that have not run `/secure`: at risk, since the server derives their key.** | Same split |
+| The moopay server or its `SEED_KEY` secret | Enclave accounts: no key to take. **Older accounts that have not run `/secure`: at risk, since the server derives their key.** | Same split |
 
 ### Trust boundaries
 
@@ -390,13 +390,13 @@ Edit `.env`:
 - `NEAR_RPC_URL`: a NEAR RPC endpoint. Free plans rate-limit under load, so use your own.
 
 ```bash
-npm run build     # tsc, wallet and MooPit bundles (esbuild), docs
+npm run build     # tsc, wallet and moopit bundles (esbuild), docs
 npm start         # http://127.0.0.1:3333
 ```
 
 The app defaults to NEAR mainnet. Use small amounts. Everything else in `.env.example` is optional and commented.
 
-**To run MooPit** (`/moopit`) you need no NEAR funds and no model key. Set `COINGECKO_API_KEY` and `COINGECKO_API_PLAN` (`demo` for a free key, `pro` for any paid plan including Analyst) in `.env`, then `npm run build && npm start` and open `http://127.0.0.1:3333/moopit`. The house agent starts by itself. `MOOPIT_AUTOPILOT=0` turns the agents off, `MOOPIT_MAX_AGENTS` caps member agents (default 200), and `MOOPAY_STAT_PASSWORD` switches on the team page at `/stat`. With a Demo key the Analyst-only calls (megafilter, top traders, wallet trades) are skipped and the floor still runs.
+**To run moopit** (`/moopit`) you need no NEAR funds and no model key. Set `COINGECKO_API_KEY` and `COINGECKO_API_PLAN` (`demo` for a free key, `pro` for any paid plan including Analyst) in `.env`, then `npm run build && npm start` and open `http://127.0.0.1:3333/moopit`. The house agent starts by itself. `MOOPIT_AUTOPILOT=0` turns the agents off, `MOOPIT_MAX_AGENTS` caps member agents (default 200), and `MOOPAY_STAT_PASSWORD` switches on the team page at `/stat`. With a Demo key the Analyst-only calls (megafilter, top traders, wallet trades) are skipped and the floor still runs.
 
 | Script | What it does |
 | --- | --- |
@@ -411,7 +411,7 @@ The app defaults to NEAR mainnet. Use small amounts. Everything else in `.env.ex
 
 No keys or funds are needed for steps 1 to 3.
 
-1. **Build and unit tests.** `npm run build && npm test`. Expect `fail 0`. The tests cover policy, claims, crypto, the gateway, staking, the X agent, web security headers, the signer (caps, passkeys, pinned contracts, recovery keys, migration) and MooPit.
+1. **Build and unit tests.** `npm run build && npm test`. Expect `fail 0`. The tests cover policy, claims, crypto, the gateway, staking, the X agent, web security headers, the signer (caps, passkeys, pinned contracts, recovery keys, migration) and moopit.
 2. **MCP over stdio and HTTP.** `npm run smoke && npm run smoke:http`. Expect `SMOKE OK` and `HTTP SMOKE OK`.
 3. **Rules cannot be argued around.** Read `decide()` in `src/agent/policy.ts` and `tests/unit/agent.test.ts`. The tests check the deny, ask and auto paths with no model in the loop.
 4. **Chat (needs an AI key).** Run `npm start`, open `http://127.0.0.1:3333/agent`, and try:
@@ -470,11 +470,11 @@ Direction, not promises. None of this is shipped:
 - The on-chain guard contract wired in, so limits are enforced on chain as well as in the enclave.
 - An independent security audit.
 - Splitting the X bot and the wallet service into separate processes.
-- Live (not paper) trading in MooPit, behind caps, once the paper results justify it.
+- Live (not paper) trading in moopit, behind caps, once the paper results justify it.
 
 ## History
 
-MooPay started on 1 November 2026 with the payments agent, the enclave signer and the X agent. Since then it has added voice and language support, hardware-held custody work in the signer, and MooPit (from 1 December 2026, see [What is new since 1 December 2026](#what-is-new-since-1-december-2026)). Everything on `main` is deployed at moopay.cash.
+moopay started on 1 November 2026 with the payments agent, the enclave signer and the X agent. Since then it has added voice and language support, hardware-held custody work in the signer, and moopit (from 1 December 2026, see [What is new since 1 December 2026](#what-is-new-since-1-december-2026)). Everything on `main` is deployed at moopay.cash.
 
 ## Built with AI
 
@@ -486,4 +486,4 @@ AI tools were used to write most of this project, including the UI and the integ
 
 ## Dependencies
 
-`@anthropic-ai/sdk`, `@modelcontextprotocol/sdk`, `near-api-js`, `@near-wallet-selector/*`, `@solana/web3.js`, `@reown/appkit`, `@noble/*` (ciphers, curves, hashes), `zod`. MooPit's front end uses React, PixiJS, Framer Motion and Tailwind. Build tooling: `typescript`, `esbuild`, `tsx`. The server is plain Node HTTP with no web framework.
+`@anthropic-ai/sdk`, `@modelcontextprotocol/sdk`, `near-api-js`, `@near-wallet-selector/*`, `@solana/web3.js`, `@reown/appkit`, `@noble/*` (ciphers, curves, hashes), `zod`. moopit's front end uses React, PixiJS, Framer Motion and Tailwind. Build tooling: `typescript`, `esbuild`, `tsx`. The server is plain Node HTTP with no web framework.

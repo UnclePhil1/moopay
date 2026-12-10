@@ -46,7 +46,7 @@ export function buildServer(service: MooPayService, ctx: RouteContext = {}): Mcp
         "PAY-LINK (easiest; give payAmount as a dollar value, e.g. \"2\" for about $2): returns a payLink. The user opens it, picks USDC, USDT or NEAR, presses Send and signs in their NEAR wallet. Needs the HTTP mode. Prefer this mode whenever the user says what to send and where. " +
         "DIRECT (originAssetId, amount, refundTo): returns a 1Click depositAddress that the sender pays from their own wallet. Use DIRECT when the sender pays from SOL, ETH, BTC or any non-NEAR wallet (refundTo is then their address on that chain). Find assetIds with list_supported_assets. " +
         "CLAIM (secretKeyString from mint_private_claim_deposit): the note account pays a fresh deposit address. " +
-        "dryRun defaults to true and only returns a quote (no state change; pay links are not affected). The receiver pays no gas; MooPay never holds funds.",
+        "dryRun defaults to true and only returns a quote (no state change; pay links are not affected). The receiver pays no gas; moopay never holds funds.",
       inputSchema: routeShape,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     },
@@ -83,7 +83,7 @@ export function buildServer(service: MooPayService, ctx: RouteContext = {}): Mcp
     {
       title: "Check claim link",
       description:
-        "Check a MooPay claim link the sender was asked to fund. Returns AWAITING_FUNDING (sender has not signed yet), FUNDED (with claimLink to share with the receiver, and expiresAt), CLAIMED (with claimTx), REFUNDED or CANCELLED. Call it when the user says they funded it or asks about it.",
+        "Check a moopay claim link the sender was asked to fund. Returns AWAITING_FUNDING (sender has not signed yet), FUNDED (with claimLink to share with the receiver, and expiresAt), CLAIMED (with claimTx), REFUNDED or CANCELLED. Call it when the user says they funded it or asks about it.",
       inputSchema: { fundLink: z.string().min(1).max(512).describe("The fundLink returned by mint_private_claim_deposit") },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
@@ -101,7 +101,7 @@ export function buildServer(service: MooPayService, ctx: RouteContext = {}): Mcp
     {
       title: "Check payment",
       description:
-        "Check a MooPay pay link after the user has used it. Returns WAITING_FOR_USER (not sent yet), PENDING_DEPOSIT, PROCESSING, SUCCESS (delivered, with an explorerUrl to show as a link), REFUNDED or FAILED. Call this when the user says they sent it, or asks if it arrived.",
+        "Check a moopay pay link after the user has used it. Returns WAITING_FOR_USER (not sent yet), PENDING_DEPOSIT, PROCESSING, SUCCESS (delivered, with an explorerUrl to show as a link), REFUNDED or FAILED. Call this when the user says they sent it, or asks if it arrived.",
       inputSchema: { payLink: z.string().min(1).max(512).describe("The payLink returned by route_cross_chain_intent (or just its last path segment)") },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },

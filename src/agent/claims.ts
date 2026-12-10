@@ -227,7 +227,7 @@ export class ClaimDesk {
 
   /** What the receiver signs. On NEAR the nonce travels separately (NEP-413); elsewhere it is part of the text. */
   private message(c: Claim): string {
-    const base = `Claim ${label(c)} from MooPay (${c.claimKey.slice(0, 6)})`;
+    const base = `Claim ${label(c)} from moopay (${c.claimKey.slice(0, 6)})`;
     return !c.chain || c.chain === "near" ? base : `${base}\nNonce: ${c.nonce}`;
   }
 

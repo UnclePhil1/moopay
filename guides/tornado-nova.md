@@ -40,12 +40,12 @@ CommitmentData { index, commitment, encrypted_output }
 - Chains: mainnet (1) and Gnosis (100).
 - Privacy Cash has no relayer HTTP API in the repo; the signer pays gas and `fee_recipient` is an on-chain field.
 
-## What to borrow for MooPay
+## What to borrow for moopay
 - `extData` with fee + recipient bound by a hash (`extDataHash`) — do the same: hash(recipient, chain, asset, amount, fee) goes into the commitment or claim message.
 - Encrypted-output-per-note so a receiver can find their claim without the server knowing who they are.
 - Variable amounts via public amount sign convention.
 - Single-use nullifier set to prevent double-claim.
 
 ## Limits
-A 2-in/2-out circuit and depth-26 tree are heavy for a hackathon. MooPay's SHA256 hash-lock is a
+A 2-in/2-out circuit and depth-26 tree are heavy for a hackathon. moopay's SHA256 hash-lock is a
 simplification: no hiding of amounts or linkage on-chain unless the escrow itself is shielded.

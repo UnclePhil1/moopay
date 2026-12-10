@@ -32,7 +32,7 @@ const EnvSchema = z.object({
 });
 
 /**
- * MooPay holds no operator key, so nothing is strictly required. Validates what is set and fails fast
+ * moopay holds no operator key, so nothing is strictly required. Validates what is set and fails fast
  * with one message listing every problem. Never echoes values.
  */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {

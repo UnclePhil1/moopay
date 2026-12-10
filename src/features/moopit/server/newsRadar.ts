@@ -128,7 +128,7 @@ export function parseTrending(raw: RawTrending): TrendingTerm[] {
 // ---------------------------------------------------------------------------
 
 async function get(url: string, headers: Record<string, string> = {}): Promise<Response> {
-  const res = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 MooPit", accept: "*/*", ...headers }, cache: "no-store", signal: AbortSignal.timeout(NEWS_SOURCE_TIMEOUT_MS) });
+  const res = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 moopit", accept: "*/*", ...headers }, cache: "no-store", signal: AbortSignal.timeout(NEWS_SOURCE_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`${url} ${res.status}`);
   return res;
 }

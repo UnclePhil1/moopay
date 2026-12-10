@@ -83,7 +83,7 @@ test("stats page: only a password box until you sign in; no user name; two-hour 
     assert.match(((await wrong.json()) as { error: string }).error, /isn't right/);
     const auth = await signIn(root);
     const page = await fetch(`${root}/stat`, { headers: auth });
-    assert.match(await page.text(), /MooPay stats/);
+    assert.match(await page.text(), /moopay stats/);
     assert.match(page.headers.get("set-cookie") ?? "", /HttpOnly.*SameSite=Strict|SameSite=Strict.*HttpOnly/);
     const data = await fetch(`${root}/stat/data`, { headers: auth });
     assert.equal(data.status, 200);

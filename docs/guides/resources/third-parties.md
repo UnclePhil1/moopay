@@ -1,11 +1,11 @@
 ---
 title: "Third parties"
-description: "See the outside services and tools MooPay depends on."
+description: "See the outside services and tools moopay depends on."
 ---
 
 Click a name to visit its website.
 
-| Service | What MooPay uses it for |
+| Service | What moopay uses it for |
 | :- | :- |
 | [NEAR Intents](https://near-intents.org) | Swaps and cross-chain delivery through 1Click. |
 | [NEAR](https://near.org) | The agent wallet, signing, and claims. |

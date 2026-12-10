@@ -1,4 +1,4 @@
-# MooPay signer state (NEAR contract)
+# moopay signer state (NEAR contract)
 
 The on-chain record for the TEE signer (`src/signer/`). It keeps each user's passkeys, strict-mode flag, lock flag and today's totals, so the host that runs the enclave cannot roll the enclave's disk back and reset a limit.
 

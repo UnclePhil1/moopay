@@ -25,7 +25,7 @@ async function approve(): Promise<void> {
     // An account whose key is in the signer: the challenge is built here from the payment shown, not handed over by the server.
     const options = (prompt ? { challenge: await signerChallenge(prompt), rpId: prompt.rpId, allowCredentials: prompt.allowCredentials, userVerification: "required", timeout: 120_000 } : raw) as unknown as Parameters<typeof startAuthentication>[0]["optionsJSON"];
     // Some phones fail with "unknown error while talking to the credential manager" when asked for one named key. Asking again with no
-    // name lets the phone offer whichever MooPay passkey it holds, which works because the passkey is a discoverable one.
+    // name lets the phone offer whichever moopay passkey it holds, which works because the passkey is a discoverable one.
     const assertion = await startAuthentication({ optionsJSON: options }).catch(async (e: unknown) => {
       if (!(e instanceof Error) || e.name === "NotAllowedError" || e.name === "AbortError") throw e;
       const { allowCredentials: _drop, ...open } = options as unknown as Record<string, unknown>;
@@ -41,7 +41,7 @@ async function approve(): Promise<void> {
     const name = e instanceof Error ? e.name : "";
     say(name === "NotAllowedError" ? "Your device didn't confirm it. The prompt was closed, timed out, or this device has no fingerprint, face or PIN set up. Nothing was sent. Tap the button to try again."
       : inApp ? "This page is open inside another app (like X), and phones often block passkeys there. Tap the \u22EE (three dots) or the share icon at the top of this page and choose Open in browser, then confirm there. Nothing was sent."
-      : "Your phone's passkey manager couldn't finish. Check that you're signed in to your Google or Apple account on this phone, that this MooPay passkey is saved there, then tap the button again. If it keeps failing, approve it in the MooPay app. Nothing was sent.", "bad");
+      : "Your phone's passkey manager couldn't finish. Check that you're signed in to your Google or Apple account on this phone, that this moopay passkey is saved there, then tap the button again. If it keeps failing, approve it in the moopay app. Nothing was sent.", "bad");
     $("open").hidden = false;
   } finally { busy = false; }
 }

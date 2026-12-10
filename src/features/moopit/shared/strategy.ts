@@ -16,7 +16,7 @@ export const sizeForTier = (normal: number, tier: SizeTier | undefined, scoutFra
 export const BE_LOCK_PCT = 3;
 
 export interface PitSetupConfig {
-  /** The trader's own playbook from the MooPay chat (Custom Agent Desk). Absent = the built-in desk. */
+  /** The trader's own playbook from the moopay chat (Custom Agent Desk). Absent = the built-in desk. */
   customDesk?: CustomAgentDesk;
   // 1. Entry & sizing
   /** AGENT_AUTO: the brain sizes each entry (5-20%). CUSTOM: buySize below. */

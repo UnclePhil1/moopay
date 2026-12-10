@@ -847,7 +847,7 @@ test("owner alerts: logged, posted to the webhook, and not repeated within the h
   } finally { console.error = log; if (was === undefined) delete process.env["ALERT_WEBHOOK_URL"]; else process.env["ALERT_WEBHOOK_URL"] = was; resetAlerts(); }
   assert.equal(sent.length, 3, "the repeat inside the hour was skipped");
   assert.equal(sent[0]!.url, "https://hooks.example/x");
-  assert.match(sent[0]!.body, /MooPay: sponsor low/);
+  assert.match(sent[0]!.body, /moopay: sponsor low/);
 });
 
 test("agent keys: expire after 7 days by default, and can be pinned to IP addresses", async () => {
@@ -1656,7 +1656,7 @@ test("X cannot change rules, mint agent keys or link accounts; the app can; rule
   const { runTool } = await import("../../src/ai/tools.js");
   const a = await agent();
   for (const [tool, input] of [["update_rules", { approveAboveUsd: 1000 }], ["create_agent_key", { name: "x" }], ["link_x", {}], ["unlink_x", {}]] as const)
-    await assert.rejects(runTool(tool, input, a.u, a.ops, a.svc, { origin: "https://x", channel: "x" }), /only be done in the MooPay app/, tool);
+    await assert.rejects(runTool(tool, input, a.u, a.ops, a.svc, { origin: "https://x", channel: "x" }), /only be done in the moopay app/, tool);
   withPasskey(a.u as never);
   const r = await a.ops.rules(a.u, { dailyCapUsd: 100000 });
   assert.equal(r.result["status"], "needs_approval");

@@ -1,15 +1,15 @@
 ---
 title: "FAQ"
-description: "Find quick answers to common questions about MooPay."
+description: "Find quick answers to common questions about moopay."
 ---
 
-## What is MooPay?
+## What is moopay?
 
-An AI money agent. You tell it in plain words to send, split, schedule or stake money, and it sends to Bitcoin, Solana, Ethereum and NEAR and takes money in from many other chains. See [What is MooPay](/docs/guides/get-started/what-is-moopay).
+An AI money agent. You tell it in plain words to send, split, schedule or stake money, and it sends to Bitcoin, Solana, Ethereum and NEAR and takes money in from many other chains. See [What is moopay](/docs/guides/get-started/what-is-moopay).
 
 ## Do I need to sign up?
 
-No. MooPay makes a wallet for your browser. Save the recovery code so you can come back.
+No. moopay makes a wallet for your browser. Save the recovery code so you can come back.
 
 ## Can I use it without the agent wallet?
 

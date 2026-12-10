@@ -25,7 +25,7 @@ const deps = (): HouseDeps => ({
 
 class Mem { saved: Record<string, HouseState> | undefined; save(v: Record<string, HouseState>) { this.saved = v; } async flush() {} }
 
-test("MooPit members: each account gets its own vault, and one account's trades never touch another's", async () => {
+test("moopit members: each account gets its own vault, and one account's trades never touch another's", async () => {
   const m = new MooPitMembers(deps(), undefined, {});
   const a = m.start("alice", false)!, b = m.start("bob", false)!;
   await a.scan();
@@ -35,7 +35,7 @@ test("MooPit members: each account gets its own vault, and one account's trades 
   assert.equal(m.view("nobody"), undefined);
 });
 
-test("MooPit members: state is saved and a restart restores every account's vault", async () => {
+test("moopit members: state is saved and a restart restores every account's vault", async () => {
   const mem = new Mem();
   const m = new MooPitMembers(deps(), mem as never, {});
   await m.start("alice", false)!.scan();
@@ -46,7 +46,7 @@ test("MooPit members: state is saved and a restart restores every account's vaul
   assert.equal(again.count(), 1);
 });
 
-test("MooPit members: a pause stops new buys, reset gives back a fresh vault, the slot limit holds", async () => {
+test("moopit members: a pause stops new buys, reset gives back a fresh vault, the slot limit holds", async () => {
   const m = new MooPitMembers(deps(), undefined, {}, 2);
   const a = m.start("a", false)!;
   m.setPaused("a", true);
@@ -65,7 +65,7 @@ test("MooPit members: a pause stops new buys, reset gives back a fresh vault, th
   assert.ok(m.start("c"));
 });
 
-test("MooPit members: the real sealed file holds the account after a flush and reads back", async () => {
+test("moopit members: the real sealed file holds the account after a flush and reads back", async () => {
   const dir = mkdtempSync(join(tmpdir(), "moopit-m-"));
   try {
     const vault = new Vault();
@@ -83,7 +83,7 @@ test("MooPit members: the real sealed file holds the account after a flush and r
   } finally { delete process.env["MOOPIT_MEMBERS_FILE"]; rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("MooPit /me: no device token means signed out, a known account can start, pause and reset its own agent", async () => {
+test("moopit /me: no device token means signed out, a known account can start, pause and reset its own agent", async () => {
   const dir = mkdtempSync(join(tmpdir(), "moopit-m-"));
   try {
     process.env["MOOPIT_MEMBERS_FILE"] = join(dir, "members.json");

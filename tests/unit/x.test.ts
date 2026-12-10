@@ -100,7 +100,7 @@ test("X: chat about the product is ignored; only requests to move money are answ
   const s = await setup();
   const say = (text: string, id: string, author = "x1") => handleMention(s.d, { id, text: "@moopay " + text, author_id: author, username: "someone" });
   // strangers: nothing for praise or questions, one hint only for a real request
-  for (const [i, t] of ["love this product!", "how does MooPay work?", "how do I send money with this?", "gm @moopay"].entries()) await say(t, String(i));
+  for (const [i, t] of ["love this product!", "how does moopay work?", "how do I send money with this?", "gm @moopay"].entries()) await say(t, String(i));
   assert.equal(s.replies.length, 0, "no reply to chat, and no AI call");
   await say("send 5 usdc to bob.near", "10");
   assert.equal(s.replies.length, 1);

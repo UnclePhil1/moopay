@@ -8,11 +8,11 @@ import type { Cap } from "./policy.js";
 /**
  * Entry point of the enclave image.
  *
- *   SIGNER_TOKEN           bearer token the MooPay server sends (32+ characters)
+ *   SIGNER_TOKEN           bearer token the moopay server sends (32+ characters)
  *   SIGNER_STATE_CONTRACT  the NEAR account of the signer-state contract. The signer will not start without it.
  *   SIGNER_CAPS            hard ceiling per asset, JSON: {"NEAR":{"perTx":"...","daily":"..."},"usdc.contract":{...}}, in smallest units
  *   SIGNER_UNATTENDED      the small no-passkey allowance, same shape (optional; empty means every payment needs a passkey)
- *   SIGNER_FEE_ACCOUNT     MooPay's fee account, and SIGNER_FEE_CAPS its allowance (same shape): fee transfers need no passkey, within that allowance
+ *   SIGNER_FEE_ACCOUNT     moopay's fee account, and SIGNER_FEE_CAPS its allowance (same shape): fee transfers need no passkey, within that allowance
  *   SIGNER_ORIGIN          the site the passkeys belong to (default https://moopay.cash)
  *   SIGNER_PASSKEY_DELAY_HOURS  waiting period for a first passkey (default 24)
  *   NEAR_RPC_URL           NEAR RPC endpoint(s), comma separated

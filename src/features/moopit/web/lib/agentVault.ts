@@ -3,7 +3,7 @@
  *
  * PAPER (default): 10.00 virtual SOL in localStorage. Every fill is priced
  *   with a real Jupiter quote (real route, slippage and price impact).
- * LIVE (compiled out: LIVE_ENABLED is false in MooPay): a session Keypair generated in
+ * LIVE (compiled out: LIVE_ENABLED is false in moopay): a session Keypair generated in
  *   the browser and kept in localStorage. It is NEVER sent to the server.
  *   Hard caps: 0.25 SOL per trade, 1.0 SOL total open exposure (rebuys included).
  *
@@ -57,7 +57,7 @@ export type OpenPosition = Position;
 // Config
 // ---------------------------------------------------------------------------
 
-/** Live trading is not enabled in MooPay: the vault is paper-only. The live path below stays gated behind this constant. */
+/** Live trading is not enabled in moopay: the vault is paper-only. The live path below stays gated behind this constant. */
 export const LIVE_ENABLED: boolean = false;
 export const MAX_PER_TRADE_SOL = 0.25;
 export const MAX_TOTAL_EXPOSURE_SOL = 1.0;

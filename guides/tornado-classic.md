@@ -46,7 +46,7 @@ Withdraw body (validated with Ajv, `src/modules/validator.js`):
 Relayer economics: protocol fee 0.3% of the withdrawal, taken from relayer-staked TORN; relayers are
 discovered by ENS TXT records (`mainnet-tornado.<name>.eth`).
 
-## What to borrow for MooPay
+## What to borrow for moopay
 - The "note = random secret, commitment published, secret revealed once to claim" lifecycle.
 - Binding recipient + fee into the proof/commitment so a relayer/solver cannot redirect funds.
 - Job-id pattern for relayers: POST returns `{id}`, client polls.

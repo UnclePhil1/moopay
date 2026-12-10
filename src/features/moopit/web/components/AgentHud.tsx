@@ -132,7 +132,7 @@ const L = ({ short, long }: { short: string; long: string }) => (
   </>
 );
 
-/** Links into the MooPay chat with the one command it may prefill; shows the trial clock once a desk is running. */
+/** Links into the moopay chat with the one command it may prefill; shows the trial clock once a desk is running. */
 function DeskPill({ desk }: { desk: CustomAgentDesk | undefined }) {
   const st = checkCustomDeskExpiry(desk, "paper", Date.now());
   const label = st.running ? "Custom Desk Active" : "Build Custom Desk";
@@ -157,7 +157,7 @@ function TopZone({ view, onView, vault, tape, pulse, error, mine }: { view: "hou
       <div className="flex flex-col gap-2 px-3 pt-2 sm:px-6 sm:pt-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex flex-col items-start gap-1.5 sm:gap-2">
           <h1 className="text-lg font-bold leading-tight tracking-tight text-white drop-shadow sm:text-2xl">
-            MOOPIT: Autonomous <br className="hidden sm:block" />
+            moopit: Autonomous <br className="hidden sm:block" />
             Trading Floor
           </h1>
           <FunnelPill vault={vault} />

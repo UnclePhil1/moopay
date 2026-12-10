@@ -1,5 +1,5 @@
 /**
- * Custom Agent Desk: a trader's own playbook, written in plain words in the MooPay chat and layered on top of the
+ * Custom Agent Desk: a trader's own playbook, written in plain words in the moopay chat and layered on top of the
  * built-in desk. Pure: no storage, no network, no clock (callers pass `now`), so server, browser and tests agree.
  *
  * The playbook can only TIGHTEN Ironclad's hard floor (blocklist, $15K liquidity, wash-trade veto, 48% rug limit, vault caps).
@@ -9,7 +9,7 @@
 export const TRIAL_DURATION_MS = 3 * 24 * 60 * 60_000;
 export const DESK_NAME_MAX = 40;
 export const DIRECTIVES_MAX = 600;
-export const TRIAL_ENDED_BANNER = "3-Day Custom Desk Trial Ended — Subscribe to continue running your custom agents in Live Mode, or switch back to Built-in MooPit.";
+export const TRIAL_ENDED_BANNER = "3-Day Custom Desk Trial Ended — Subscribe to continue running your custom agents in Live Mode, or switch back to Built-in moopit.";
 
 export type DeskAgentId = "viper" | "ironclad" | "macro" | "bell";
 
@@ -194,7 +194,7 @@ export function activeRules(desk: CustomAgentDesk | undefined, mode: DeskMode, n
 export const STARTER_PROMPT = "Launch custom desk: Only hunt Solana AI and meme pools under $300k market cap with at least $25k liquidity. Ironclad must block anything where top 10 holders own over 30%. Prioritize breaking news catalysts, enter with 30% scout probes on volatile spikes, and lock break-even at +15%.";
 
 export const ONBOARDING_MARKDOWN = [
-  "**Build your own MooPit desk.** Tell me how you want the four agents to trade and I'll set them up:",
+  "**Build your own moopit desk.** Tell me how you want the four agents to trade and I'll set them up:",
   "",
   "- **Viper** hunts what you point it at: themes (AI, meme, dogs), a market-cap ceiling, a liquidity floor.",
   "- **Ironclad** guards the vault: top-10 holder limit, scout probe size, where break-even locks.",

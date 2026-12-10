@@ -367,7 +367,7 @@ test("mandate: works in strict mode (it is a passkey approval), but not on a loc
   await assert.rejects(mandate(fresh, "carol", ph2, [{ asset: USDC, to: "bob.near", amount: 100n }]), code("passkey_required"));
 });
 
-test("fees: transfers to MooPay's fee account need no passkey within their own small allowance, and nothing else gets that", async () => {
+test("fees: transfers to moopay's fee account need no passkey within their own small allowance, and nothing else gets that", async () => {
   const signer = setup(withFees), me = await signer.pubkey("alice");
   await signer.sign("alice", encodeTransaction(pay(me, FEE, "2000000")));
   await assert.rejects(signer.sign("alice", encodeTransaction(pay(me, FEE, "2000001"))), code("over_limit"), "above the fee allowance for one transfer");

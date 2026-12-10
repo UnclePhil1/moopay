@@ -1,4 +1,4 @@
-//! MooPay Guard: the spending rules, enforced by the chain instead of by a server.
+//! moopay Guard: the spending rules, enforced by the chain instead of by a server.
 //!
 //! The idea. The agent's server holds a key. If that server is breached, the thief gets the key. So the key is not allowed
 //! to move money directly. It may only call this contract, and this contract refuses anything outside the rules:
@@ -16,7 +16,7 @@
 //! Limits are in each token's smallest unit, set by the owner. They are not in dollars: a contract cannot read a price
 //! without trusting an oracle, and a guard should not depend on one. For stablecoins the units are dollars.
 //!
-//! Not audited. Not yet used by the MooPay server. See README.md in this folder.
+//! Not audited. Not yet used by the moopay server. See README.md in this folder.
 
 use near_sdk::json_types::U128;
 use near_sdk::store::{IterableMap, LookupSet};
@@ -82,7 +82,7 @@ pub struct Guard {
 
 #[near]
 impl Guard {
-    /// `owner` is the user's own wallet. `agent` is the account whose limited key the MooPay server holds.
+    /// `owner` is the user's own wallet. `agent` is the account whose limited key the moopay server holds.
     #[init]
     pub fn new(owner: AccountId, agent: AccountId, hold_minutes: u64) -> Self {
         require!(owner != agent, "the owner and the agent must be different accounts");

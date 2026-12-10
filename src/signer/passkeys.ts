@@ -7,12 +7,12 @@ import type { UserState } from "./state.js";
 /*
  * Passkeys inside the signer.
  *
- * The signer, not the MooPay server, decides whether a passkey signature is good. A signature is only accepted for one thing:
+ * The signer, not the moopay server, decides whether a passkey signature is good. A signature is only accepted for one thing:
  * its challenge is a hash of a one-time nonce this signer issued plus the exact action (the payment's asset, amount and
  * recipient, or "turn strict mode on"). The browser can build that same challenge from the card it shows, so the fingerprint
  * signs what the user saw, and a stolen or reused signature is worth nothing for any other payment.
  *
- * What this does not cover: if the page the user is looking at is itself altered by an attacker who controls the MooPay
+ * What this does not cover: if the page the user is looking at is itself altered by an attacker who controls the moopay
  * server, it can show one payment and sign another. A passkey proves "the owner's device approved this", not "the owner read it".
  */
 export type Action = "addkey" | "strict:on" | "strict:off" | "unlock" | "showcode" | `recoverykey:${string}` | `removekey:${string}`;
@@ -89,7 +89,7 @@ export class SignerPasskeys {
   /** Options for the browser to create a passkey. */
   async registerOptions(s: UserState, user: string): Promise<PublicKeyCredentialCreationOptionsJSON> {
     const o = await generateRegistrationOptions({
-      rpName: "MooPay", rpID: this.rpID, userName: "MooPay wallet", userDisplayName: "MooPay wallet", userID: createHash("sha256").update("moopay.user|" + user).digest(),
+      rpName: "moopay", rpID: this.rpID, userName: "moopay wallet", userDisplayName: "moopay wallet", userID: createHash("sha256").update("moopay.user|" + user).digest(),
       attestationType: "none", authenticatorSelection: { residentKey: "required", userVerification: "required" },
       excludeCredentials: s.credentials.map((c) => ({ id: c.id, ...(c.transports ? { transports: c.transports as AuthenticatorTransport[] } : {}) })),
     });

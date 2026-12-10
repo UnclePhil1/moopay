@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex, nofollow">
-<title>MooPay stats</title>
+<title>moopay stats</title>
 <link rel="icon" href="/app/assets/favicon.png">
 <style>
   :root { --bg:#0a0a0a; --card:#161616; --line:rgba(244,239,230,.10); --text:#f4efe6; --muted:#aaa49a; --ok:#7ee0a8; --bad:#ff8a8a; }
@@ -58,7 +58,7 @@ async function houseAct(what, btn) {
 function moopitView(mp) {
   if (!mp) return [];
   const st = mp.stats, hs = mp.house, mb = mp.members, t = st && st.trades;
-  const out = [h("h2", {}, "MooPit house agent")];
+  const out = [h("h2", {}, "moopit house agent")];
   if (hs) {
     const sell = h("button", { class: "btn danger", type: "button" }, "Sell all (house agent)"); sell.onclick = () => houseAct("sellall", sell);
     const go = h("button", { class: "btn", type: "button" }, "Resume buying"); go.onclick = () => houseAct("resume", go);
@@ -67,7 +67,7 @@ function moopitView(mp) {
     if (hs.open.length) out.push(h("div", { class: "pos" }, "Open: " + hs.open.map((p) => p.symbol + " " + (p.pnlPct >= 0 ? "+" : "") + p.pnlPct + "%").join(" · ")));
   } else out.push(h("div", { class: "sub" }, "The house agent is not running (MOOPIT_AUTOPILOT=0)."));
   if (st) {
-    out.push(h("h2", {}, "MooPit, all time (since " + new Date(st.since).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) + ")"));
+    out.push(h("h2", {}, "moopit, all time (since " + new Date(st.since).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) + ")"));
     out.push(h("div", { class: "grid" },
       h("div", { class: "tile hero" }, h("b", {}, sol(st.paper.sol)), h("span", {}, "paper SOL claimed + refilled: " + st.paper.claims + " first claims, " + st.paper.refills + " refills")),
       h("div", { class: "tile hero" }, h("b", {}, int(st.scan.checked)), h("span", {}, "memecoins scanned (" + int(st.scan.rejected) + " rejected, " + st.scan.rejectRate + "%)")),
@@ -90,9 +90,9 @@ function picker() {
 }
 function render(m) {
   const v = $("view"); v.replaceChildren(...[
-    h("div", { class: "top" }, h("div", {}, h("h1", {}, "MooPay stats"), h("div", { class: "sub" }, "Showing " + m.source + ". Updated " + new Date(m.generatedAt).toLocaleString() + ". Counts include our own test accounts.")),
+    h("div", { class: "top" }, h("div", {}, h("h1", {}, "moopay stats"), h("div", { class: "sub" }, "Showing " + m.source + ". Updated " + new Date(m.generatedAt).toLocaleString() + ". Counts include our own test accounts.")),
       h("div", { class: "ctl" }, picker(), h("a", { class: "btn", href: "/stat/export.csv?env=" + pick }, "Export CSV"))),
-    h("div", { class: "grid" }, h("div", { class: "tile hero" }, h("b", {}, m.agents.created), h("span", {}, "agents created = users (every user gets one agent wallet)")), h("div", { class: "tile hero" }, h("b", {}, usd(m.tvl.totalUsd)), h("span", {}, "total TVL: deposits + staking")), h("div", { class: "tile hero" }, h("b", {}, usd(m.tv.totalUsd)), h("span", {}, "TV, total volume: all money moved through MooPay" + (m.tv.since ? " since " + new Date(m.tv.since).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "") + ", " + m.tv.transactions + " transactions"))),
+    h("div", { class: "grid" }, h("div", { class: "tile hero" }, h("b", {}, m.agents.created), h("span", {}, "agents created = users (every user gets one agent wallet)")), h("div", { class: "tile hero" }, h("b", {}, usd(m.tvl.totalUsd)), h("span", {}, "total TVL: deposits + staking")), h("div", { class: "tile hero" }, h("b", {}, usd(m.tv.totalUsd)), h("span", {}, "TV, total volume: all money moved through moopay" + (m.tv.since ? " since " + new Date(m.tv.since).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "") + ", " + m.tv.transactions + " transactions"))),
     ...moopitView(m.moopit),
     h("h2", {}, "Money moved, by kind"), h("div", { class: "grid" }, Object.entries(m.types).map(([k, t]) => tile(usd(t.usd), TYPE[k] + ", " + t.count))),
     h("div", { style: "margin-top:12px" }, bars(Object.entries(m.types).map(([k, t]) => [TYPE[k], t.usd]), usd)),

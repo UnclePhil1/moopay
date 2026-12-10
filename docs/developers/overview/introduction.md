@@ -1,9 +1,9 @@
 ---
 title: "Introduction"
-description: "Get a map of MooPay for developers."
+description: "Get a map of moopay for developers."
 ---
 
-MooPay is an AI money agent written in TypeScript for Node 22. It has a chat server, a pay window, a claim page, and a small API for outside agents.
+moopay is an AI money agent written in TypeScript for Node 22. It has a chat server, a pay window, a claim page, and a small API for outside agents.
 
 :::cards
 - [Architecture](/docs/developers/overview/architecture) See the parts and how they connect.
@@ -17,7 +17,7 @@ MooPay is an AI money agent written in TypeScript for Node 22. It has a chat ser
 | Goal | Use |
 | :- | :- |
 | Let a bot send money with a budget | The [agent API](/docs/developers/agent-api/agent-keys). |
-| Run your own MooPay | [Run it yourself](/docs/developers/overview/run-it-yourself). |
+| Run your own moopay | [Run it yourself](/docs/developers/overview/run-it-yourself). |
 | Add a new chat tool | See [Payment flow](/docs/developers/inside-the-code/payment-flow). |
 | Connect from Claude or ChatGPT | Coming soon: [MCP connector](/docs/coming-soon/roadmap/mcp-connector). |
 

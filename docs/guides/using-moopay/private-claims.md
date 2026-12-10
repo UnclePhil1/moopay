@@ -18,7 +18,7 @@ The agent funds the claim and gives you a link. The receiver opens it, signs wit
 - Bitcoin is not supported for claims.
 
 :::warning
-Claims are not zero-knowledge. The claim account is controlled by a key that the MooPay server keeps. See [Safety and trust](/docs/guides/resources/safety-and-trust).
+Claims are not zero-knowledge. The claim account is controlled by a key that the moopay server keeps. See [Safety and trust](/docs/guides/resources/safety-and-trust).
 :::
 
 ## When not to use it

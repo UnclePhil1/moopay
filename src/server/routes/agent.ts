@@ -144,15 +144,15 @@ export async function makeAgent(d: AgentDeps) {
         if (!hit?.a || hit.a.status !== "pending") throw new MoopayError("NOTE_NOT_FOUND", "This approval is no longer waiting. Nothing was sent.");
         const { u, a } = hit as { u: UserRec; a: NonNullable<typeof hit.a> };
         if (u.tee) await tee.refresh(u);
-        if (!hasPasskey(u)) throw new MoopayError("INVALID_INPUT", "This account has no passkey. Approve it in the MooPay app instead.");
+        if (!hasPasskey(u)) throw new MoopayError("INVALID_INPUT", "This account has no passkey. Approve it in the moopay app instead.");
         if (!ok[3] && req.method === "GET") { json(res, 200, { summary: a.summary, reason: a.reason, details: (approvalCard(a)["details"] as unknown[]) ?? [], ...(a.flows ? { flows: a.flows } : {}) }); return true; }
         if (ok[3] === "options" && req.method === "POST") {
-          if (u.tee) { if (!a.flows?.length) throw new MoopayError("INVALID_INPUT", "This kind of payment can't be approved from a link yet. Approve it in the MooPay app instead."); json(res, 200, { signer: await tee.prompt(u, rpOf(origin), { kind: "mandate", flows: a.flows }) }); return true; }
+          if (u.tee) { if (!a.flows?.length) throw new MoopayError("INVALID_INPUT", "This kind of payment can't be approved from a link yet. Approve it in the moopay app instead."); json(res, 200, { signer: await tee.prompt(u, rpOf(origin), { kind: "mandate", flows: a.flows }) }); return true; }
           json(res, 200, await passkeys.options(u, origin, "approve:" + a.id)); return true;
         }
         if (ok[3] === "approve" && req.method === "POST") {
           const body = await bodyOf(req);
-          if (u.tee) { if (!a.flows?.length) throw new MoopayError("INVALID_INPUT", "This kind of payment can't be approved from a link yet. Approve it in the MooPay app instead."); await tee.approve(u, a, body["assertion"]); }
+          if (u.tee) { if (!a.flows?.length) throw new MoopayError("INVALID_INPUT", "This kind of payment can't be approved from a link yet. Approve it in the moopay app instead."); await tee.approve(u, a, body["assertion"]); }
           else { await passkeys.verify(u, origin, body["assertion"] as AuthenticationResponseJSON | undefined, "approve:" + a.id); store.save(); }
           const had = new Set(u.payments.map((x) => x.id));
           const out = await ops.resolve(u, a.id, true, { origin });
@@ -430,7 +430,7 @@ export async function makeAgent(d: AgentDeps) {
         u.msgTimes = u.msgTimes.filter((t) => now() - t < 60_000);
         if (u.msgTimes.length >= MSGS_PER_MINUTE) { json(res, 429, { code: "UPSTREAM_TIMEOUT", message: "Slow down a little and try again in a moment." }); return true; }
         u.msgTimes.push(now());
-        if (!totalDay("all")) { void alertOwner("ai-total", `the server-wide daily AI limit (${cap.total} messages) was reached.`, now()); json(res, 429, { code: "UPSTREAM_TIMEOUT", message: "MooPay is very busy today and has reached its daily limit. Please try again tomorrow." }); return true; }
+        if (!totalDay("all")) { void alertOwner("ai-total", `the server-wide daily AI limit (${cap.total} messages) was reached.`, now()); json(res, 429, { code: "UPSTREAM_TIMEOUT", message: "moopay is very busy today and has reached its daily limit. Please try again tomorrow." }); return true; }
         if (!userDay(u.id) || !ipDay(ip)) { json(res, 429, { code: "UPSTREAM_TIMEOUT", message: "You've reached today's message limit. It opens up again within a day." }); return true; }
         res.statusCode = 200; res.setHeader("content-type", "application/x-ndjson"); res.setHeader("cache-control", "no-store");
         const id = randomUUID(), ctl: Ctl = { cancelled: false, ran: false };

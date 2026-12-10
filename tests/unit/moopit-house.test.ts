@@ -27,7 +27,7 @@ function rig(over: Partial<HouseDeps> & { source?: FloorPulse["source"] } = {}, 
   return { agent, setPrices: (p: Record<string, number>) => (prices = p), advance: (ms: number) => (t += ms) };
 }
 
-test("MooPit house: a live call that clears the bar is bought, logged with its evidence", async () => {
+test("moopit house: a live call that clears the bar is bought, logged with its evidence", async () => {
   const { agent } = rig();
   await agent.scan();
   const s = agent.state;
@@ -41,7 +41,7 @@ test("MooPit house: a live call that clears the bar is bought, logged with its e
   assert.ok(buy.evidence!.endpoints.length > 0 && buy.evidence!.bullets.length > 0);
 });
 
-test("MooPit house: a captured or stale snapshot can inform the floor but never trades", async () => {
+test("moopit house: a captured or stale snapshot can inform the floor but never trades", async () => {
   for (const source of ["fixture", "stale"] as const) {
     const { agent } = rig({ source });
     await agent.scan();
@@ -50,7 +50,7 @@ test("MooPit house: a captured or stale snapshot can inform the floor but never 
   }
 });
 
-test("MooPit house: a fill above the price-impact cap is refused and no cash moves", async () => {
+test("moopit house: a fill above the price-impact cap is refused and no cash moves", async () => {
   const { agent } = rig({ buyQuote: async () => quote("1", "0.30") });
   await agent.scan();
   assert.equal(agent.state.positions.length, 0);
@@ -58,7 +58,7 @@ test("MooPit house: a fill above the price-impact cap is refused and no cash mov
   assert.ok(agent.state.ledger.some((l) => l.kind === "refused" && /price impact/.test(l.text)));
 });
 
-test("MooPit house: the same pulse is not acted on twice, and a held token is not bought again", async () => {
+test("moopit house: the same pulse is not acted on twice, and a held token is not bought again", async () => {
   const { agent } = rig();
   await agent.scan();
   const once = agent.state.bought;
@@ -66,7 +66,7 @@ test("MooPit house: the same pulse is not acted on twice, and a held token is no
   assert.equal(agent.state.bought, once);
 });
 
-test("MooPit house: take profit sells at a real sell quote and starts the cooldown", async () => {
+test("moopit house: take profit sells at a real sell quote and starts the cooldown", async () => {
   const { agent, setPrices } = rig();
   await agent.scan();
   const p = agent.state.positions[0]!;
@@ -82,7 +82,7 @@ test("MooPit house: take profit sells at a real sell quote and starts the cooldo
   assert.ok(agent.state.ledger.some((l) => l.kind === "sell" && l.reason === "TP"));
 });
 
-test("MooPit house: a dip triggers a rebuy and re-averages the entry; the stop loss then closes it", async () => {
+test("moopit house: a dip triggers a rebuy and re-averages the entry; the stop loss then closes it", async () => {
   const { agent, setPrices } = rig();
   await agent.scan();
   agent.setSetup({ ...DEFAULT_SETUP, dcaEnabled: true, allowScoutProbes: false }); // dip rebuys are off by default now
@@ -101,7 +101,7 @@ test("MooPit house: a dip triggers a rebuy and re-averages the entry; the stop l
   assert.equal(agent.state.closed[0]?.rebuys, 1);
 });
 
-test("MooPit house: the vault, positions and ledger survive a restart", async () => {
+test("moopit house: the vault, positions and ledger survive a restart", async () => {
   const dir = mkdtempSync(join(tmpdir(), "moopit-"));
   try {
     const file = join(dir, "house.json");
@@ -114,7 +114,7 @@ test("MooPit house: the vault, positions and ledger survive a restart", async ()
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("MooPit house: a broken state file starts fresh instead of crashing", () => {
+test("moopit house: a broken state file starts fresh instead of crashing", () => {
   const dir = mkdtempSync(join(tmpdir(), "moopit-"));
   try {
     const file = join(dir, "house.json");
@@ -123,7 +123,7 @@ test("MooPit house: a broken state file starts fresh instead of crashing", () =>
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("MooPit house: a repeated WATCH is logged once, not every scan", async () => {
+test("moopit house: a repeated WATCH is logged once, not every scan", async () => {
   let n = 0;
   const base = await think(await fetchSolanaPitSnapshot("replay-rug"), { excludeMints: [], excludeSymbols: [], openCount: 0, maxConcurrent: 3 });
   const watch = { ...base, source: "live" as const, directive: null, events: [{ ...base.events[0]!, decision: "WATCH" as const }] };
@@ -139,13 +139,13 @@ import { fetchScreened } from "../../src/features/moopit/server/coingecko.js";
 const mk = (closes: number[], vols: number[] = closes.map(() => 100)): Candle[] =>
   closes.map((c, i) => [1_800_000_000 + i * 300, i ? closes[i - 1]! : c * 0.98, Math.max(c, i ? closes[i - 1]! : c) * 1.01, Math.min(c, i ? closes[i - 1]! : c) * 0.99, c, vols[i]!]);
 
-test("MooPit candles: a live climb passes, with the numbers kept as proof", () => {
+test("moopit candles: a live climb passes, with the numbers kept as proof", () => {
   const v = ohlcvVerdict(mk([1, 1.02, 1.05, 1.08, 1.12, 1.15, 1.2, 1.24]));
   assert.equal(v.ok, true);
   assert.ok(v.notes.length === 2 && /candles/.test(v.notes[0]!));
 });
 
-test("MooPit candles: a faded pump, three reds, or fading volume are each refused", () => {
+test("moopit candles: a faded pump, three reds, or fading volume are each refused", () => {
   assert.match(ohlcvVerdict(mk([1, 1.4, 1.8, 2.0, 1.7, 1.4, 1.3, 1.2])).reasons.join(), /faded|below its high/);
   assert.match(ohlcvVerdict(mk([1, 1.1, 1.2, 1.3, 1.25, 1.2, 1.15, 1.1])).reasons.join(), /three red/);
   const fading = ohlcvVerdict(mk([1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35], [500, 500, 500, 500, 500, 500, 40, 30]));
@@ -153,12 +153,12 @@ test("MooPit candles: a faded pump, three reds, or fading volume are each refuse
   assert.equal(ohlcvVerdict(mk([1, 1.1])).ok, false, "too little history is a no");
 });
 
-test("MooPit candles: CoinGecko's newest-first rows are sorted and junk rows dropped", () => {
+test("moopit candles: CoinGecko's newest-first rows are sorted and junk rows dropped", () => {
   const c = cleanCandles([[300, 1, 1, 1, 1, 1], [100, 1, 1, 1, 1, 1], ["x"], null, [200, 1, 1, 1, 1, 1]]);
   assert.deepEqual(c.map((x) => x[0]), [100, 200, 300]);
 });
 
-test("MooPit house: bad candles block the buy and the refusal keeps its proof", async () => {
+test("moopit house: bad candles block the buy and the refusal keeps its proof", async () => {
   const { agent } = rig({ candles: async () => mk([1, 1.4, 1.8, 2.0, 1.7, 1.4, 1.3, 1.2]) });
   await agent.scan();
   assert.equal(agent.state.positions.length, 0);
@@ -167,27 +167,27 @@ test("MooPit house: bad candles block the buy and the refusal keeps its proof", 
   assert.ok(r.evidence!.bullets.some((b) => /candles/.test(b)));
 });
 
-test("MooPit house: if the candles cannot be read the agent does not buy (fails closed)", async () => {
+test("moopit house: if the candles cannot be read the agent does not buy (fails closed)", async () => {
   const { agent } = rig({ candles: async () => { throw new Error("CoinGecko 500"); } });
   await agent.scan();
   assert.equal(agent.state.positions.length, 0);
   assert.ok(agent.state.ledger.some((l) => l.kind === "refused" && /Could not read candles/.test(l.text)));
 });
 
-test("MooPit house: healthy candles allow the buy and join the evidence", async () => {
+test("moopit house: healthy candles allow the buy and join the evidence", async () => {
   const { agent } = rig({ candles: async () => mk([1, 1.02, 1.05, 1.08, 1.12, 1.15, 1.2, 1.24]) });
   await agent.scan();
   assert.equal(agent.state.positions.length, 1);
   assert.ok(agent.state.ledger.find((l) => l.kind === "buy")!.evidence!.bullets.some((b) => /5m candles/.test(b)));
 });
 
-test("MooPit: the megafilter is skipped on the free plan instead of failing", async () => {
+test("moopit: the megafilter is skipped on the free plan instead of failing", async () => {
   const before = process.env["COINGECKO_API_PLAN"];
   process.env["COINGECKO_API_PLAN"] = "demo";
   try { assert.deepEqual(await fetchScreened(), []); } finally { if (before === undefined) delete process.env["COINGECKO_API_PLAN"]; else process.env["COINGECKO_API_PLAN"] = before; }
 });
 
-test("MooPit member rules: take profit is set as a multiple, sizing can be custom, and a refill keeps the rules", async () => {
+test("moopit member rules: take profit is set as a multiple, sizing can be custom, and a refill keeps the rules", async () => {
   const { agent, setPrices } = rig();
   const saved = agent.setSetup({ takeProfitPct: xToPct(3), executionMode: "CUSTOM", buySizeType: "SOL", buySizeValue: 0.5, tokenCooldownMinutes: 0, allowScoutProbes: false });
   assert.equal(saved.takeProfitPct, 200);
@@ -203,7 +203,7 @@ test("MooPit member rules: take profit is set as a multiple, sizing can be custo
   assert.equal(agent.state.sol, 10);
 });
 
-test("MooPit member rules: a timed session turns auto-trade off, and sell all sells everything and stops buying", async () => {
+test("moopit member rules: a timed session turns auto-trade off, and sell all sells everything and stops buying", async () => {
   const { agent, advance } = rig();
   agent.setSetup({ sessionDurationMinutes: 15 });
   advance(16 * 60_000);

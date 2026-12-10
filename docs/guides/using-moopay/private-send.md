@@ -34,4 +34,4 @@ If anything goes wrong, the money goes back to your agent wallet.
 
 ## Next step
 
-Read [Privacy](/docs/guides/your-account/privacy) to see what else MooPay keeps private.
+Read [Privacy](/docs/guides/your-account/privacy) to see what else moopay keeps private.

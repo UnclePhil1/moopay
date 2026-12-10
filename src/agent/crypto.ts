@@ -70,7 +70,7 @@ export function safeEqualHex(a: string, b: string): boolean {
 /**
  * Per-note NEAR account. The ed25519 key is derived from the secret under its own domain tag,
  * so commitment / nullifierHash reveal nothing about it. Whoever holds the secret controls the
- * account (paper-wallet model); MooPay itself never holds a key.
+ * account (paper-wallet model); moopay itself never holds a key.
  */
 export interface NoteAccount {
   /** Implicit account id = hex of the ed25519 public key. */

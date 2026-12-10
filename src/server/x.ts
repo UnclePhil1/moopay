@@ -4,7 +4,7 @@ import { haltScope, setHalt, type XBurst } from "../security/halt.js";
 import { security } from "../security/audit.js";
 
 /*
- * The X agent: reads mentions of the MooPay account on X and answers them in public. Each mention from a linked X account is
+ * The X agent: reads mentions of the moopay account on X and answers them in public. Each mention from a linked X account is
  * handled as a chat message from that user, so it follows the same rules, limits and approvals as the web chat.
  * Written from X's API v2 docs; it needs the five X_ settings in .env.example and has not run against the live API yet.
  */
@@ -96,7 +96,7 @@ export async function handleMention(d: XDeps, t: Mention): Promise<void> {
   if (link) {
     const u = d.store.completeLink(link[1]!, t.author_id, t.username ?? "", d.now());
     console.log(`[x] link ${u ? "done for @" + (t.username ?? "") : "refused (bad or expired code)"}`);
-    return void (await say(u ? "Linked. From now on, ask me here to send, stake, claim or check things, and I'll ask you to confirm before moving money." : "That link code didn't work. Make a new one in MooPay and try again."));
+    return void (await say(u ? "Linked. From now on, ask me here to send, stake, claim or check things, and I'll ask you to confirm before moving money." : "That link code didn't work. Make a new one in moopay and try again."));
   }
   const u = d.store.byX(t.author_id);
   if (u ? !MONEY_WORD.test(clean) && !AMOUNT.test(clean) : !ASKS_FOR_MONEY(clean)) return void console.log("[x] not a request, ignored"); // no reply, no AI call
@@ -105,20 +105,20 @@ export async function handleMention(d: XDeps, t: Mention): Promise<void> {
     const day = new Date(d.now()).toISOString().slice(0, 10), k = `xhint:${t.author_id}`;
     if (d.store.kv[k] === day) return void console.log("[x] not linked, already hinted today");
     console.log("[x] not linked, sending the link hint"); d.store.kv[k] = day; d.store.save();
-    return void (await say("To use MooPay on X, open MooPay, type \"link my X account\", then post the code it gives you here."));
+    return void (await say("To use moopay on X, open moopay, type \"link my X account\", then post the code it gives you here."));
   }
   // "lock" works at once and even while payments are paused: it only ever makes the account safer. Unlocking needs the app (and the passkey).
   if (/^(please )?(lock|freeze)( it| my (account|wallet|moopay))?\W*$/i.test(clean)) {
     u.frozen = true; d.store.event(u, "Your account was locked from X. Nothing can leave it until you unlock it in the app."); d.store.save();
     security.add("locked_from_x", { user: u.id.slice(0, 8) }, d.now());
-    return void (await say("Locked. Nothing can leave your wallet now. To unlock, open the MooPay app and type /unfreeze."));
+    return void (await say("Locked. Nothing can leave your wallet now. To unlock, open the moopay app and type /unfreeze."));
   }
   // The operator's kill switch, and the automatic one: a sudden spike of money requests on X looks like a hijack or a spam wave.
-  if (haltScope(d.store.kv)) return void (await say("Payments from X are paused for a short while. Please use the MooPay app or try again later."));
+  if (haltScope(d.store.kv)) return void (await say("Payments from X are paused for a short while. Please use the moopay app or try again later."));
   if (d.burst?.note(d.now())) {
     setHalt(d.store.kv, "x"); d.store.save();
     security.add("x_auto_halt", { why: "too many money requests at once" }, d.now()); d.tripped?.("X payments were paused because money requests spiked. Check for a hijacked account, then lift the pause.");
-    return void (await say("Payments from X are paused for a short while. Please use the MooPay app or try again later."));
+    return void (await say("Payments from X are paused for a short while. Please use the moopay app or try again later."));
   }
   u.msgTimes = u.msgTimes.filter((x) => d.now() - x < 60_000);
   if (u.msgTimes.length >= 6) return void (await say("Slow down a little and try again in a minute."));

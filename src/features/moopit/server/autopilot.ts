@@ -54,7 +54,7 @@ const liveDeps = (): HouseDeps => ({
 });
 
 /**
- * One paper agent per MooPay account, kept in a sealed file beside the app's state (same key, same volume).
+ * One paper agent per moopay account, kept in a sealed file beside the app's state (same key, same volume).
  * MOOPIT_MAX_AGENTS caps how many run at once; MOOPIT_AUTOPILOT=0 turns everything off.
  */
 export async function startMembers(stateFile: string, vault: Vault): Promise<MooPitMembers | null> {

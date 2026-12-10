@@ -153,7 +153,7 @@ function WhaleSection({ d, up }: { d: PitSetupConfig; up: <K extends keyof PitSe
   );
 }
 
-/** Active Playbook: the built-in MooPit desk, or the trader's own Custom Agent Desk built in the MooPay chat. */
+/** Active Playbook: the built-in moopit desk, or the trader's own Custom Agent Desk built in the moopay chat. */
 function Playbook({ d, mode, setD, onTurnOff }: { d: PitSetupConfig; mode: VaultMode; setD: (f: (x: PitSetupConfig) => PitSetupConfig) => void; onTurnOff: (next: PitSetupConfig) => void }) {
   const desk = d.customDesk;
   const st = checkCustomDeskExpiry(desk, mode, Date.now());
@@ -171,7 +171,7 @@ function Playbook({ d, mode, setD, onTurnOff }: { d: PitSetupConfig; mode: Vault
       </div>
       <div className="space-y-2.5">
         <Row label="DESK">
-          <Toggle value={custom} options={[{ v: false, label: "BUILT-IN MOOPIT DESK" }, { v: true, label: "CUSTOM AGENT DESK" }]} onChange={(v) => (desk ? set(v) : v && (location.href = "/agent?prefill=" + encodeURIComponent("/custom agent")))} />
+          <Toggle value={custom} options={[{ v: false, label: "BUILT-IN moopit DESK" }, { v: true, label: "CUSTOM AGENT DESK" }]} onChange={(v) => (desk ? set(v) : v && (location.href = "/agent?prefill=" + encodeURIComponent("/custom agent")))} />
         </Row>
         {desk ? (
           <>
@@ -180,7 +180,7 @@ function Playbook({ d, mode, setD, onTurnOff }: { d: PitSetupConfig; mode: Vault
             {custom && <button type="button" onClick={() => onTurnOff({ ...d, customDesk: { ...desk, isActive: false } })} className={`${chip} ${off}`}>TURN OFF CUSTOM DESK</button>}
           </>
         ) : (
-          <p className="text-[11px] leading-relaxed text-slate-500">Write your own rules for Viper, Ironclad, Macro and The Bell in the MooPay chat. Ironclad's hard floor always stays on. Free and unlimited in Paper Mode, 3 days in Live Mode.</p>
+          <p className="text-[11px] leading-relaxed text-slate-500">Write your own rules for Viper, Ironclad, Macro and The Bell in the moopay chat. Ironclad's hard floor always stays on. Free and unlimited in Paper Mode, 3 days in Live Mode.</p>
         )}
       </div>
     </section>

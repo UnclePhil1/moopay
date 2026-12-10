@@ -95,7 +95,7 @@ export function metrics(allUsers: UserRec[], now: number, history?: History, pic
       named: users.filter((u) => u.name).length, frozen: users.filter((u) => u.frozen).length, withPoints: users.filter((u) => (u.points ?? 0) > 0).length,
     },
     funnel: [
-      { step: "Opened MooPay", users: users.length }, { step: "Chatted or paid", users: talked.length }, { step: "Funded the wallet", users: users.filter(funded).length },
+      { step: "Opened moopay", users: users.length }, { step: "Chatted or paid", users: talked.length }, { step: "Funded the wallet", users: users.filter(funded).length },
       { step: "Made a first payment", users: paid.length }, { step: "Paid twice or more", users: repeat.length },
     ],
     agents: { created: users.length + outsiders, keys: keys.length, keysActive: keys.filter((k) => !k.revoked && (!k.expiresAt || k.expiresAt > now)).length },

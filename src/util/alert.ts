@@ -10,7 +10,7 @@ export async function alertOwner(key: string, text: string, now: number = Date.n
   console.error(`[moopay] ALERT ${text}`);
   const url = process.env["ALERT_WEBHOOK_URL"]?.trim();
   if (!url) return;
-  await send(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: `MooPay: ${text}`, content: `MooPay: ${text}` }), signal: AbortSignal.timeout(5000) }).catch(() => undefined);
+  await send(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: `moopay: ${text}`, content: `moopay: ${text}` }), signal: AbortSignal.timeout(5000) }).catch(() => undefined);
 }
 
 /** Test helper: forget what was sent. */

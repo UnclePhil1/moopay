@@ -51,9 +51,9 @@ The user pays the broadcaster **inside the private tx** as a fee note to `railgu
 
 ## Proof of Innocence (compliance)
 `requiredPOIListKeys` / `preTransactionPOIs…` make a user prove their funds are not on a blocklist
-without revealing history. This is the compliance pattern to copy if MooPay ever holds user funds.
+without revealing history. This is the compliance pattern to copy if moopay ever holds user funds.
 
-## What to borrow for MooPay
+## What to borrow for moopay
 - Quote-then-submit relayer flow with `feesID` + expiry (maps to a 1Click quote + `deadline`).
 - Fee paid in the transferred asset, not in gas.
 - Encrypted request to the solver so intents aren't readable in transit.

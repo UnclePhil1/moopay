@@ -17,21 +17,21 @@ async function withServer<T>(fn: (base: string) => Promise<T>): Promise<T> {
   try { return await fn(`http://127.0.0.1:${(server.address() as AddressInfo).port}`); } finally { server.close(); }
 }
 
-test("MooPit replay pump: the rules engine buys the captured breakout and sets an execution directive", async () => {
+test("moopit replay pump: the rules engine buys the captured breakout and sets an execution directive", async () => {
   const pulse = await think(await fetchSolanaPitSnapshot("replay-pump"));
   assert.equal(pulse.engine, "rules");
   assert.equal(pulse.events[0]?.decision, "EXECUTE_BUY");
   assert.ok(pulse.directive && pulse.directive.confidence >= 78);
 });
 
-test("MooPit replay rug: Ironclad blocks it and nothing is bought", async () => {
+test("moopit replay rug: Ironclad blocks it and nothing is bought", async () => {
   const pulse = await think(await fetchSolanaPitSnapshot("replay-rug"));
   assert.ok(pulse.events.some((e) => e.decision === "BLOCK_RUG"));
   assert.equal(pulse.directive, null);
   assert.ok(!pulse.events.some((e) => e.decision === "EXECUTE_BUY"));
 });
 
-test("MooPit: held tokens never reach the brain, and a full vault only watches", async () => {
+test("moopit: held tokens never reach the brain, and a full vault only watches", async () => {
   const snap = await fetchSolanaPitSnapshot("replay-pump");
   const held = await think(snap, { excludeMints: [MINT], excludeSymbols: [], openCount: 0, maxConcurrent: 3 });
   assert.ok(!held.events.some((e) => e.tokenAddress === MINT && e.decision === "EXECUTE_BUY"));
@@ -39,7 +39,7 @@ test("MooPit: held tokens never reach the brain, and a full vault only watches",
   assert.equal(full.directive, null);
 });
 
-test("MooPit: the client's context is sanitised, bad mints dropped", () => {
+test("moopit: the client's context is sanitised, bad mints dropped", () => {
   const ctx = contextFrom(new URLSearchParams({ exclude: `${MINT},not-a-mint,<script>`, symbols: "abc,def", open: "-4", max: "x" }));
   assert.deepEqual(ctx.excludeMints, [MINT]);
   assert.deepEqual(ctx.excludeSymbols, ["ABC", "DEF"]);
@@ -47,7 +47,7 @@ test("MooPit: the client's context is sanitised, bad mints dropped", () => {
   assert.equal(ctx.maxConcurrent, Infinity);
 });
 
-test("MooPit routes: replay pulse, empty prices, blink card, blink POST validation, discovery file", async () => {
+test("moopit routes: replay pulse, empty prices, blink card, blink POST validation, discovery file", async () => {
   await withServer(async (base) => {
     const p = await (await fetch(`${base}/moopit/api/pulse?mode=replay-pump`)).json() as { events: unknown[] };
     assert.ok(p.events.length > 0);
@@ -64,7 +64,7 @@ test("MooPit routes: replay pulse, empty prices, blink card, blink POST validati
   });
 });
 
-test("MooPit: pegged and wrapped categories are not a hot sector", async () => {
+test("moopit: pegged and wrapped categories are not a hot sector", async () => {
   const { hotSector } = await import("../../src/features/moopit/server/brain.js");
   const cat = (name: string, pct: number) => ({ name, marketCapChange24hPct: pct }) as Parameters<typeof hotSector>[0][number];
   assert.equal(hotSector([cat("RUB Stablecoin", 252), cat("Wrapped-Tokens", 90)]), undefined);

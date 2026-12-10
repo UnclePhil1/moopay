@@ -9,7 +9,7 @@ export const MAX_CHARS = 9_000;
 const cache = new Map<string, string>();
 const CACHE_MAX = 4_000;
 
-const SYSTEM = (lang: TLang) => `You translate the text of a money app into ${LANG_NAMES[lang]}. You get a JSON array of strings. Reply with ONLY a JSON array of the same length, each string translated, in the same order. Rules: keep numbers, amounts, currency codes, wallet addresses, links, slash commands (like /passkey), code-like words and product names (MooPay, NEAR, USDC) exactly as they are. Keep line breaks and tone. If a string is already in ${LANG_NAMES[lang]}, return it unchanged. Never add notes.`;
+const SYSTEM = (lang: TLang) => `You translate the text of a money app into ${LANG_NAMES[lang]}. You get a JSON array of strings. Reply with ONLY a JSON array of the same length, each string translated, in the same order. Rules: keep numbers, amounts, currency codes, wallet addresses, links, slash commands (like /passkey), code-like words and product names (moopay, NEAR, USDC) exactly as they are. Keep line breaks and tone. If a string is already in ${LANG_NAMES[lang]}, return it unchanged. Never add notes.`;
 
 /** Parses the model's answer: a JSON array of strings, possibly inside a code fence. */
 export function parseList(text: string, n: number): string[] | null {

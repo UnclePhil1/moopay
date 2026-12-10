@@ -1,6 +1,6 @@
 # TEE signer: design and build plan
 
-Status: in progress. Nothing here is live. The live app still derives wallet keys on the MooPay server (`Store.keyOf`).
+Status: in progress. Nothing here is live. The live app still derives wallet keys on the moopay server (`Store.keyOf`).
 
 ## Problem
 
@@ -12,7 +12,7 @@ A small signer service runs inside a Phala Cloud TEE (Intel TDX) with Phala's on
 
 - The enclave's root key comes from `getKey()` and is released only to code whose compose hash is approved on chain by the contract owner (a multisig, later with a timelock).
 - Each user's NEAR key is derived inside the enclave from that root key and the user id. It never leaves the enclave, except in the sealed recovery export below.
-- The MooPay server stops holding keys. It sends the signer an unsigned transaction and gets back a signature or a refusal.
+- The moopay server stops holding keys. It sends the signer an unsigned transaction and gets back a signature or a refusal.
 
 ## Signer API
 
@@ -30,7 +30,7 @@ The signer decodes the transaction itself (receiver, action, amount, token contr
 
 Three layers, in order:
 
-1. **Allowlist.** Only the transaction kinds MooPay uses: NEAR transfer, `ft_transfer`, `near_deposit`, `near_withdraw`, staking calls, `storage_deposit`. Adding keys, deploying code, deleting accounts and any other call are refused.
+1. **Allowlist.** Only the transaction kinds moopay uses: NEAR transfer, `ft_transfer`, `near_deposit`, `near_withdraw`, staking calls, `storage_deposit`. Adding keys, deploying code, deleting accounts and any other call are refused.
 2. **Hard caps.** Per asset, in the asset's smallest unit: one cap per payment and one per day (UTC), whatever signature is attached. The signer has no price feed, so it cannot enforce dollar limits itself; the server's dollar rules stay as the first check. An asset with no cap is refused. Attached NEAR on a contract call counts as NEAR leaving.
 3. **The unattended allowance and the passkey.** A small per-asset allowance may be signed with no passkey. It is the whole allowance for an account without a passkey, and it covers scheduled runs. Anything above it, and every payment when the user has turned on strict mode, needs a passkey signature for that exact payment.
 
@@ -44,7 +44,7 @@ The first passkey on an account is trust-on-first-use: whoever registers it firs
 
 ### What a passkey does not prove
 
-A passkey proves the owner's device approved a payment, not that the owner read it. If an attacker controls the MooPay server and also serves a modified approval page, the page can show one payment and have the user sign another. Hosting the approval page from a source the server cannot change (a pinned static build) is a follow-up.
+A passkey proves the owner's device approved a payment, not that the owner read it. If an attacker controls the moopay server and also serves a modified approval page, the page can show one payment and have the user sign another. Hosting the approval page from a source the server cannot change (a pinned static build) is a follow-up.
 
 ## State
 
@@ -72,10 +72,10 @@ The signer's disk can be rolled back by the host operator, so rules and counters
 3. Build the signer service and its tests with a local stand-in for the dstack socket. (Done: `src/signer/`, with tests in `tests/unit/signer.test.ts`. Not deployed.)
 4. Passkey verification, strict mode, lock and the unattended allowance inside the signer. (Done, with tests. State is on chain since step 5.)
 5. Anchor passkeys and limits on chain. (Done: `contracts/signer-state` and `src/signer/state.ts`, tested against an in-memory store and a fake reader. Run on NEAR testnet: deployed, initialised, writes confirmed; a stale version, a rolled-back copy and a non-signer writer are all refused on chain; a freshly started signer sees the day's total from chain and enforces the allowance. A signature takes about 2.5 s because the state write is confirmed before signing. The public `rpc.testnet.near.org` rate-limits and is deprecated, and the signer fails closed on it; use another RPC through `NEAR_RPC_URL`. Not yet run on mainnet or inside the enclave.)
-6. Wire the MooPay server to the signer. Done in part, behind `SIGNER_URL` and `SIGNER_TOKEN` (off by default):
+6. Wire the moopay server to the signer. Done in part, behind `SIGNER_URL` and `SIGNER_TOKEN` (off by default):
    - Done: new accounts get their address and key from the signer; the server keeps only the public key (`UserRec.tee`). `Store.keyOf` returns a signer object for them, so every payment path signs through the signer without changes. Key export and backup are refused for them. If the signer is set but unreachable, no account is created on a server key.
    - Passkeys are wired for direct NEAR sends (NEAR or USDC to a NEAR account). The approval card lists the exact flows (asset, recipient, amount). The page builds the challenge `moopay.mandate.v1|user|nonce|flows` itself, the device signs it, and the signer verifies it and records a short-lived mandate (10 minutes, one-time per flow). When the transaction arrives, the signer signs only what the mandate covers. Strict mode, lock/unlock, adding a passkey and registration all go through the signer. Export is refused for these accounts. A route-level test shows that a server that changes the recipient after the owner signed gets a refusal.
-   - MooPay's own fee transfers (`SIGNER_FEE_ACCOUNT`, with its own caps in `SIGNER_FEE_CAPS`) need no passkey, within that allowance.
+   - moopay's own fee transfers (`SIGNER_FEE_ACCOUNT`, with its own caps in `SIGNER_FEE_CAPS`) need no passkey, within that allowance.
    - Not done: other payment kinds (cross-chain, private, claims, staking, schedules) have no flows yet, so for these accounts they can only move within the free allowance and are refused above it. Cross-chain needs a design, since the swap deposit address is chosen at run time. Existing accounts stay on the server key until moved. Not yet run against a real chain, a real phone, or the on-chain KMS.
 7. Build the image in CI and pin it by digest. Deploy with on-chain KMS.
 8. Prove unapproved code gets no key.
@@ -96,7 +96,7 @@ If the signer is down, or every passkey is lost, a signer-held wallet would othe
 
 1. The passkey signs the action `recoverykey:<public key>`, so the key it names is the key that gets added.
 2. The signer records that key as approved (at most 3 per wallet) and signs one `AddKey` transaction for it: full access, to the wallet's own account, with no other action in it, once.
-3. The server sends that transaction. From then on the owner can import the key into any NEAR wallet and withdraw without MooPay.
+3. The server sends that transaction. From then on the owner can import the key into any NEAR wallet and withdraw without moopay.
 
 A recovery key skips the caps, because the signer is not involved when it is used. That is why only a passkey can approve one, and why it must be kept offline.
 

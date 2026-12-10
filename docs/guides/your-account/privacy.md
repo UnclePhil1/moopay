@@ -1,6 +1,6 @@
 ---
 title: "Privacy"
-description: "Learn what is private in MooPay and what is not."
+description: "Learn what is private in moopay and what is not."
 ---
 
 ## What is private
@@ -18,4 +18,4 @@ description: "Learn what is private in MooPay and what is not."
 
 ## Delete your data
 
-Type `/delete` to erase your data from MooPay. Chain records stay, because no one can remove them.
+Type `/delete` to erase your data from moopay. Chain records stay, because no one can remove them.

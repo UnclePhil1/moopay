@@ -21,7 +21,7 @@ export const Scene5: React.FC = () => {
       {/* A: lives inside MooPay */}
       <Show from={0} to={5.4}>
         <div style={{ position: "absolute", left: 96, top: 330 }}>
-          <Line size={104} items={[["Because", 0.2], ["MooPit", 0.55, { color: C.emerald }], ["lives inside", 1.0], ["MooPay,", lives + 0.4, { color: C.cream, accent: true }]]} />
+          <Line size={104} items={[["Because", 0.2], ["moopit", 0.55, { color: C.emerald }], ["lives inside", 1.0], ["moopay,", lives + 0.4, { color: C.cream, accent: true }]]} />
           <Line size={104} style={{ marginTop: 16 }} items={[["you're never locked", 2.6], ["into one strategy.", 3.4, { accent: true, color: C.gold }]]} />
         </div>
       </Show>
@@ -106,7 +106,7 @@ export const Scene6: React.FC = () => {
       </div>
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", opacity: slate, transform: `scale(${0.94 + 0.06 * slate})` }}>
         <Brand size={210} />
-        <div style={{ marginTop: 34, fontFamily: FONT.ui, fontWeight: 500, fontSize: 36, color: "#cbd3e0", textAlign: "center" }}>Autonomous Solana Long-Tail Trading Floor <span style={{ color: C.dim }}>•</span> Built on MooPay</div>
+        <div style={{ marginTop: 34, fontFamily: FONT.ui, fontWeight: 500, fontSize: 36, color: "#cbd3e0", textAlign: "center" }}>Autonomous Solana Long-Tail Trading Floor <span style={{ color: C.dim }}>•</span> Built on moopay</div>
         <div style={{ marginTop: 70, display: "flex", gap: 40, alignItems: "center", fontFamily: FONT.mono, fontWeight: 700, fontSize: 30, color: C.text }}>
           <span>moopay.cash/moopit</span><i style={{ width: 2, height: 30, background: "rgba(255,255,255,.3)" }} />
           <span style={{ color: "#a3e635" }}>Powered by CoinGecko</span><i style={{ width: 2, height: 30, background: "rgba(255,255,255,.3)" }} />

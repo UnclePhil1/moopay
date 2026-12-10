@@ -1,6 +1,6 @@
 ---
 title: "Architecture"
-description: "See the parts of MooPay and how they fit together."
+description: "See the parts of moopay and how they fit together."
 ---
 
 ## Parts

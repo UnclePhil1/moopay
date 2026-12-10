@@ -59,7 +59,7 @@ export const Scene2: React.FC = () => {
       <Bg />
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", opacity: 1 - shrink, transform: `scale(${0.7 + 0.3 * logo + shrink * 0.2})` }}>
         <Brand size={230} />
-        <div style={{ marginTop: 34, fontFamily: FONT.ui, fontWeight: 500, fontSize: 40, color: C.dim }}>The autonomous trading floor inside <b style={{ color: C.cream }}>MooPay</b></div>
+        <div style={{ marginTop: 34, fontFamily: FONT.ui, fontWeight: 500, fontSize: 40, color: C.dim }}>The autonomous trading floor inside <b style={{ color: C.cream }}>moopay</b></div>
       </div>
       <div style={{ position: "absolute", inset: 0, opacity: fl }}>
         <Cam w={1920} h={1080} keys={zin}>

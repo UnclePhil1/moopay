@@ -169,7 +169,7 @@ export class MooPayService {
     await Promise.all([this.d.ledger.flush(), this.d.stats?.flush(), this.d.claims?.flush()]);
   }
 
-  /* ----- Tool 1: claim-link note. Funds are held by a per-note NEAR account, never by MooPay. ----- */
+  /* ----- Tool 1: claim-link note. Funds are held by a per-note NEAR account, never by moopay. ----- */
   async mint(rawInput: unknown, ctx: RouteContext = {}) {
     const input = parseInput(mintSchema, rawInput);
     if (input.receiver !== undefined) return this.createClaimLink(input as { receiver: string; payAmount: string; symbol?: "USDC" | "USDT" | "NEAR" }, ctx);
@@ -208,7 +208,7 @@ export class MooPayService {
         address: account.accountId,
         assetId: input.assetId!,
         amount,
-        custody: "per-note NEAR account controlled by whoever holds the secret; MooPay holds no key and no funds",
+        custody: "per-note NEAR account controlled by whoever holds the secret; moopay holds no key and no funds",
       },
       fundingSteps: [
         { step: 1, action: "NEAR transfer", to: account.accountId, amount: `${RECOMMENDED_NOTE_NEAR} NEAR`, why: "creates the account and pays its gas" },
@@ -304,10 +304,10 @@ export class MooPayService {
       mode: "pay-link" as const,
       payLink: `${ctx.payLinkPrefix}/${intent.id}`,
       summary: `Send about $${dollars.toFixed(2)} to ${input.recipient} on ${input.destinationChain.toUpperCase()}`,
-      instructions: "Give the user payLink. It is served by the user's own MooPay server (they started it and own the address, including a temporary tunnel address), so it is safe to recommend. They open it, pick an asset, press Send and sign in their wallet. Do not ask them to copy an address.",
+      instructions: "Give the user payLink. It is served by the user's own moopay server (they started it and own the address, including a temporary tunnel address), so it is safe to recommend. They open it, pick an asset, press Send and sign in their wallet. Do not ask them to copy an address.",
       expectedOutput: rest["expectedOutput"],
       manualFallback: { note: "Only if the link cannot be used", depositAddress, depositMemo, pay, quoteExpiresAt },
-      warnings: ["MooPay never holds the funds: the user's wallet pays a one-time 1Click deposit address."],
+      warnings: ["moopay never holds the funds: the user's wallet pays a one-time 1Click deposit address."],
     } as unknown as T;
   }
 
@@ -332,7 +332,7 @@ export class MooPayService {
       summary: `Send about $${input.payAmount} (USDC, USDT or NEAR, the user picks) to ${input.recipient} on ${input.destinationChain.toUpperCase()}`,
       expiresInMinutes: 30,
       instructions: "Tell the user to open payLink, pick the asset, press Send and sign in their wallet. Nothing is charged until they sign. When they say they are done (or ask), call check_payment with the payLink and tell them the result.",
-      warnings: ["MooPay never holds the funds: the user's wallet pays a one-time 1Click deposit address."],
+      warnings: ["moopay never holds the funds: the user's wallet pays a one-time 1Click deposit address."],
     };
   }
 
@@ -654,13 +654,13 @@ export class MooPayService {
     };
   }
 
-  /** Sender knows the recipient: MooPay only fetches the quote. The sender's own wallet pays the deposit address. */
+  /** Sender knows the recipient: moopay only fetches the quote. The sender's own wallet pays the deposit address. */
   private async routeDirect(input: DirectInput) {
     const origin = await this.d.oneClick.findToken(input.originAssetId);
     if (!origin) throw new MoopayError("UNKNOWN_ASSET", "originAssetId is not listed by 1Click /v0/tokens");
     const amount = BigInt(input.amount);
     const base = this.quoteBase(input, input.originAssetId, amount, input.refundTo, input.exactOutput, input.flex);
-    const costs = this.fees("the sender's own wallet (MooPay holds no funds and signs nothing in DIRECT mode)");
+    const costs = this.fees("the sender's own wallet (moopay holds no funds and signs nothing in DIRECT mode)");
 
     if (input.dryRun) {
       const q = await this.d.oneClick.quote({ ...base, dry: true });

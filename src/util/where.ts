@@ -1,4 +1,4 @@
-/* Which MooPay this is: the real one, or a test run on someone's machine. The team's numbers page uses it to tell them apart. */
+/* Which moopay this is: the real one, or a test run on someone's machine. The team's numbers page uses it to tell them apart. */
 export type Env = "production" | "development";
 export function where(): { env: Env; host: string } {
   const set = process.env["MOOPAY_ENV"];

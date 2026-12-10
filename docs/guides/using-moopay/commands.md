@@ -26,6 +26,6 @@ Type `/` in the terminal to see the list.
 | `/unfreeze` | Lift the freeze. Needs your recovery code. |
 | `/signout` | Remove this browser's access. |
 | `/reset` | New recovery code, signs out other browsers. |
-| `/delete` | Erase your data from MooPay. |
+| `/delete` | Erase your data from moopay. |
 | `/clear` | Clear this chat. |
 | `/help` | See what the agent can do. |

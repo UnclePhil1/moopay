@@ -1,12 +1,12 @@
 ---
 title: "Quick start"
-description: "Send your first payment with MooPay in a few minutes."
+description: "Send your first payment with moopay in a few minutes."
 ---
 
 Open the agent and type your first request. No account and no email.
 
 :::steps
-1. Open [moopay.cash/agent](/agent). MooPay makes a private wallet for this browser.
+1. Open [moopay.cash/agent](/agent). moopay makes a private wallet for this browser.
 2. Save your recovery code when it shows. Type `/recovery` any time to see it again. You need it to get back in on a new browser.
 3. Type what you want, for example: `Send $5 to <wallet address>`.
 4. If the agent wallet has money, it pays at once. If not, a window opens. Pick your wallet and sign.

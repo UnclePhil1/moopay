@@ -7,7 +7,7 @@ description: "Preview the plan for a simple kit that lets your agents pay."
 Coming soon. This is not live yet.
 :::
 
-The goal is to make it easy to add MooPay to your own agent in a few lines.
+The goal is to make it easy to add moopay to your own agent in a few lines.
 
 ## What to expect
 

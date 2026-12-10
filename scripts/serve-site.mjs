@@ -16,4 +16,4 @@ createServer(async (req, res) => {
     res.setHeader("content-type", types[extname(file)] ?? "application/octet-stream");
     res.end(await readFile(file));
   } catch { res.statusCode = 404; res.end("not found"); }
-}).listen(port, () => console.error(`MooPay site on http://localhost:${port}`));
+}).listen(port, () => console.error(`moopay site on http://localhost:${port}`));

@@ -215,7 +215,7 @@ async function track(depositAddress: string, manual = false) {
       const s = await api<{ state: string; txHash?: string; explorerUrl?: string; direct?: boolean }>(`${base}/status`);
       if (s.state === "SUCCESS") {
         $("title").textContent = intent.stake ? "Staking" : "Delivered";
-        if (intent.stake) { $("doneline").textContent = "Your money arrived."; $("donenote").textContent = "MooPay is staking it now and sending the rNEAR to your wallet. You'll see it in your chat."; }
+        if (intent.stake) { $("doneline").textContent = "Your money arrived."; $("donenote").textContent = "moopay is staking it now and sending the rNEAR to your wallet. You'll see it in your chat."; }
         if (window.parent !== window) window.parent.postMessage({ moopay: "delivered", wait: Boolean(intent.stake) }, location.origin);
         $("deposit").classList.add("hidden");
         const done = $("done");
@@ -266,7 +266,7 @@ async function wcConnect(chain: string): Promise<Conn> {
     // The wallets people actually use, instead of Reown's full catalogue. Wallets installed in this browser always show first.
     includeWalletIds: WALLET_IDS, allWallets: "HIDE", enableWalletGuide: false,
     // Where the wallet app sends the user back to after approving.
-    metadata: { name: "MooPay", description: "Private payments", url: location.origin, icons: [`${location.origin}/p/assets/favicon.png`], redirect: { universal: location.href.split("#")[0]! } } as never,
+    metadata: { name: "moopay", description: "Private payments", url: location.origin, icons: [`${location.origin}/p/assets/favicon.png`], redirect: { universal: location.href.split("#")[0]! } } as never,
     features: { analytics: false, email: false, socials: false, onramp: false, swaps: false },
   });
   const k = kit;
@@ -485,7 +485,7 @@ async function send() {
 
 const makeSelector = () => setupWalletSelector({ network: "mainnet", modules: [setupMeteorWallet(), setupNightly(), setupMyNearWallet()] });
 
-/** Unstake or withdraw: the wallet that holds the rNEAR signs one call. MooPay never touches it. */
+/** Unstake or withdraw: the wallet that holds the rNEAR signs one call. moopay never touches it. */
 async function callMode(c: Call) {
   $("title").textContent = c.title;
   $("sub").textContent = "Signed in your own NEAR wallet";

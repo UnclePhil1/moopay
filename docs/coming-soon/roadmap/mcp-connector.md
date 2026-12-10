@@ -1,13 +1,13 @@
 ---
 title: "MCP connector"
-description: "Preview the plan to use MooPay inside AI apps through MCP."
+description: "Preview the plan to use moopay inside AI apps through MCP."
 ---
 
 :::note
 Coming soon. This is not live yet.
 :::
 
-MCP lets AI apps use outside tools. With the connector, you could ask Claude or ChatGPT to pay someone, and the payment would run through your MooPay rules.
+MCP lets AI apps use outside tools. With the connector, you could ask Claude or ChatGPT to pay someone, and the payment would run through your moopay rules.
 
 ## What to expect
 

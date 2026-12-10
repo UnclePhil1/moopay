@@ -16,7 +16,7 @@ Privacy chat keeps what you say to the agent away from the host and the AI provi
 - Chat history is optional. Type `/history` to save it or stop saving it.
 - When it is off, a "Chat not saved" label shows. The agent remembers the chat while the page is open, and it is never written to disk.
 - When it is on, old chat is deleted after 30 days by default.
-- Type `/clear` to clear the chat on screen, or `/delete` to erase your data from MooPay.
+- Type `/clear` to clear the chat on screen, or `/delete` to erase your data from moopay.
 
 ## What it does not cover
 

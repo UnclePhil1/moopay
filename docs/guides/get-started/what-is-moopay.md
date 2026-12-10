@@ -1,9 +1,9 @@
 ---
-title: "What is MooPay"
+title: "What is moopay"
 description: "Meet the AI money agent that sends, splits, schedules and stakes across chains."
 ---
 
-MooPay is an AI money agent. Tell it what to do with your money in plain words: send it, split it, schedule it, stake it. It sends to Bitcoin, Solana, Ethereum and NEAR, takes money in from many other chains, and follows every move until it is done.
+moopay is an AI money agent. Tell it what to do with your money in plain words: send it, split it, schedule it, stake it. It sends to Bitcoin, Solana, Ethereum and NEAR, takes money in from many other chains, and follows every move until it is done.
 
 You never pick a bridge or swap a coin yourself. No sign-up.
 
@@ -35,7 +35,7 @@ Type "Send $20 to this wallet" and you are done.
 The agent wallet is optional. If it is empty, the agent asks you to sign in your own wallet.
 
 :::note
-MooPay is new and has not been audited. Read [Safety and trust](/docs/guides/resources/safety-and-trust) before you put in more than you can afford to lose.
+moopay is new and has not been audited. Read [Safety and trust](/docs/guides/resources/safety-and-trust) before you put in more than you can afford to lose.
 :::
 
 ## Next step

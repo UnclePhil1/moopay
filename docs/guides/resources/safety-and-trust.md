@@ -1,9 +1,9 @@
 ---
 title: "Safety and trust"
-description: "Read the honest list of what you are trusting when you use MooPay."
+description: "Read the honest list of what you are trusting when you use moopay."
 ---
 
-MooPay is new and has not been audited. Here is what you are trusting.
+moopay is new and has not been audited. Here is what you are trusting.
 
 ## What the operator can do
 

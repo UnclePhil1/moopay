@@ -206,7 +206,7 @@ test("pay link: needs HTTP prefix; page API builds the exact transfer the wallet
   assert.equal(q.transfer.needsRegistration, true);
   ctx.near.registered.add("dep-2");
   assert.equal((await ctx.service.payQuote(id, USDC, "me.near")).transfer.needsRegistration, false);
-  assert.equal(ctx.transfers.length, 0, "MooPay signs nothing");
+  assert.equal(ctx.transfers.length, 0, "moopay signs nothing");
   assert.equal(q.transfer.native, false);
 
   // Plain NEAR: the quote decides what is sent (fees on top); an unregistered sender wraps extra for storage.

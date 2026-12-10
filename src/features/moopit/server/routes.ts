@@ -9,7 +9,7 @@ import { launchFromText, launchSummary, ONBOARDING_MARKDOWN, STARTER_PROMPT } fr
 import { getHouse, getMembers, memberOf } from "./autopilot.js";
 import { buildBuyTransaction, isSolanaAddress } from "../shared/jupiter.js";
 
-/** Everything MooPit serves lives under /moopit/api. The CoinGecko key stays here; the browser never sees it. */
+/** Everything moopit serves lives under /moopit/api. The CoinGecko key stays here; the browser never sees it. */
 export const MOOPIT_API = "/moopit/api";
 
 const MODES: PitMode[] = ["live", "replay-pump", "replay-rug"];
@@ -86,7 +86,7 @@ function blinkCard(res: ServerResponse, q: URLSearchParams, origin: string): tru
   const token = q.get("token");
   const symbol = (q.get("symbol") ?? "TOKEN").slice(0, 16);
   const decision = q.get("decision") ?? "WATCH";
-  const agent = (q.get("agent") ?? "MOOPIT").slice(0, 24);
+  const agent = (q.get("agent") ?? "moopit").slice(0, 24);
   const headline = (q.get("headline") ?? "").slice(0, 140);
   if (!isSolanaAddress(token)) return send(res, 400, { message: "Invalid token mint" }, ACTIONS_CORS);
   const base = `${MOOPIT_API}/actions/trade?token=${token}&symbol=${encodeURIComponent(symbol)}`;
@@ -94,7 +94,7 @@ function blinkCard(res: ServerResponse, q: URLSearchParams, origin: string): tru
   return send(res, 200, {
     type: "action",
     icon: `${origin}/app/assets/moopit-icon.png`,
-    title: `MOOPIT: ${agent} says ${decision.replace("_", " ")} $${symbol}`,
+    title: `moopit: ${agent} says ${decision.replace("_", " ")} $${symbol}`,
     description: `${headline ? `"${headline}" ` : ""}Live CoinGecko Solana on-chain call. Swap SOL -> ${symbol} via Jupiter. Not financial advice.`,
     label: blocked ? "Ironclad blocked this token" : `Buy ${symbol}`,
     disabled: blocked,
@@ -148,7 +148,7 @@ async function memberPost(req: IncomingMessage, res: ServerResponse, route: stri
   } catch { if (!res.headersSent) send(res, 500, { error: "Something went wrong" }); }
 }
 
-/** Custom Agent Desk from the MooPay chat or the setup panel: `{ text: "Launch custom desk: ..." }` builds and launches it, `{ active: false }` turns it off. */
+/** Custom Agent Desk from the moopay chat or the setup panel: `{ text: "Launch custom desk: ..." }` builds and launches it, `{ active: false }` turns it off. */
 async function deskPost(req: IncomingMessage, res: ServerResponse, m: NonNullable<ReturnType<typeof getMembers>>, id: string, view: () => true): Promise<void> {
   try {
     const chunks: Buffer[] = []; let n = 0;
@@ -163,7 +163,7 @@ async function deskPost(req: IncomingMessage, res: ServerResponse, m: NonNullabl
       send(res, 200, { ok: true, desk: saved, summary: launchSummary(saved), signedIn: true, active: true, snapshot: m.view(id) && { ...m.view(id)!, state: { ...m.view(id)!.state, ledger: m.view(id)!.state.ledger.slice(0, 40), closed: m.view(id)!.state.closed.slice(0, 30) } } });
       return;
     }
-    if (typeof body.active === "boolean") { if (!m.setDesk(id, { active: body.active })) { send(res, 404, { error: "No custom desk yet. Build one in the MooPay chat." }); return; } view(); return; }
+    if (typeof body.active === "boolean") { if (!m.setDesk(id, { active: body.active })) { send(res, 404, { error: "No custom desk yet. Build one in the moopay chat." }); return; } view(); return; }
     send(res, 400, { error: "Bad request" });
   } catch { if (!res.headersSent) send(res, 500, { error: "Something went wrong" }); }
 }

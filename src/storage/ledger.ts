@@ -22,7 +22,7 @@ export interface Note {
   nullifierHash: string;
   assetId: string;
   amount: bigint;
-  /** Per-note NEAR account derived from the secret; the funds live here, not with MooPay. */
+  /** Per-note NEAR account derived from the secret; the funds live here, not with moopay. */
   noteAccountId: string;
   status: NoteStatus;
   createdAt: string;

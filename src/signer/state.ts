@@ -16,9 +16,9 @@ export interface UserState {
   total: TallyData;
   /** Today's total moved with no passkey signature, per asset. */
   free: TallyData;
-  /** Today's total moved to MooPay's fee account, per asset. */
+  /** Today's total moved to moopay's fee account, per asset. */
   fee?: TallyData;
-  /** True once the signer has signed a payment (other than MooPay's fee) for this account. Never reset. */
+  /** True once the signer has signed a payment (other than moopay's fee) for this account. Never reset. */
   moved?: boolean;
   /** What the owner's last passkey signature allows, for a few minutes. */
   mandate?: Mandate;

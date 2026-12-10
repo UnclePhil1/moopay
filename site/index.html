@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Where MooPay publishes its public numbers. Point this at your server (or tunnel) /stats.json. -->
+<!-- Where moopay publishes its public numbers. Point this at your server (or tunnel) /stats.json. -->
 <meta name="moopay-stats" content="http://localhost:3333/stats.json">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MooPay: send money across chains with your AI</title>
-<meta name="description" content="Ask your AI assistant to send money to anyone on Bitcoin, Solana or Ethereum. MooPay never holds your funds.">
+<title>moopay: send money across chains with your AI</title>
+<meta name="description" content="Ask your AI assistant to send money to anyone on Bitcoin, Solana or Ethereum. moopay never holds your funds.">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -159,7 +159,7 @@
 <header>
   <div class="wrap">
     <nav aria-label="Primary">
-      <a href="#top" aria-label="MooPay home"><img src="assets/moopay-logo.png" alt="MooPay"></a>
+      <a href="#top" aria-label="moopay home"><img src="assets/moopay-logo.png" alt="moopay"></a>
       <ul>
         <li><a href="#how">How it works</a></li>
         <li><a href="#ways">Ways to send</a></li>
@@ -176,7 +176,7 @@
     <div class="wrap">
       <span class="pill"><b>●</b> Works inside your AI assistant</span>
       <h1>Send money<br>to anyone, anywhere</h1>
-      <p class="lede">Just tell your AI who to pay and how much. MooPay sends it to their Bitcoin, Solana or Ethereum wallet. We never hold your money, and the person getting paid doesn't pay any fees.</p>
+      <p class="lede">Just tell your AI who to pay and how much. moopay sends it to their Bitcoin, Solana or Ethereum wallet. We never hold your money, and the person getting paid doesn't pay any fees.</p>
       <div class="cta">
         <a class="btn" href="#setup">Get started</a>
         <a class="btn ghost" href="#how">See how it works</a>
@@ -211,7 +211,7 @@
       <p class="sub">You don't need to learn anything new. Your AI assistant does the work.</p>
       <div class="grid g3">
         <div class="card"><div class="n">1</div><h3>Ask your AI</h3><p>Say who you want to pay, how much, and which network they use. For example: "Send 5 USDC to my friend's Ethereum wallet."</p></div>
-        <div class="card"><div class="n">2</div><h3>Pay from your wallet</h3><p>Your AI gives you a link. Open it, pick USDC or USDT, press Send, and approve in your wallet (Meteor, Nightly or MyNearWallet). MooPay never holds your money.</p></div>
+        <div class="card"><div class="n">2</div><h3>Pay from your wallet</h3><p>Your AI gives you a link. Open it, pick USDC or USDT, press Send, and approve in your wallet (Meteor, Nightly or MyNearWallet). moopay never holds your money.</p></div>
         <div class="card"><div class="n">3</div><h3>They get paid</h3><p>The money lands in their wallet on Bitcoin, Solana or Ethereum. They don't pay any fees to receive it.</p></div>
       </div>
     </div>
@@ -231,20 +231,20 @@
   <section id="setup">
     <div class="wrap">
       <div class="eyebrow">Get started</div>
-      <h2>Add MooPay to your AI app</h2>
-      <p class="sub">MooPay works with Claude and other AI apps that let you add tools (this is called MCP). It runs on your own computer.</p>
+      <h2>Add moopay to your AI app</h2>
+      <p class="sub">moopay works with Claude and other AI apps that let you add tools (this is called MCP). It runs on your own computer.</p>
 
       <div style="margin-top:48px; max-width: 760px">
         <ol class="steplist">
           <li>
-            <h3>Install MooPay</h3>
-            <p>You need Node.js 20 or newer. Open a terminal in the MooPay folder and run this once.</p>
+            <h3>Install moopay</h3>
+            <p>You need Node.js 20 or newer. Open a terminal in the moopay folder and run this once.</p>
             <div class="field"><div class="val" id="installCmd">npm install &amp;&amp; npm run build</div><button class="btn ghost sm" type="button" data-copy="installCmd">Copy</button></div>
           </li>
           <li>
-            <h3>Tell us where MooPay is</h3>
-            <p>Paste the full path to the MooPay folder on your computer.</p>
-            <input type="text" id="path" value="/home/you/moopay" spellcheck="false" autocomplete="off" aria-label="Path to the MooPay folder">
+            <h3>Tell us where moopay is</h3>
+            <p>Paste the full path to the moopay folder on your computer.</p>
+            <input type="text" id="path" value="/home/you/moopay" spellcheck="false" autocomplete="off" aria-label="Path to the moopay folder">
           </li>
           <li>
             <h3>Add it to your AI app</h3>
@@ -267,12 +267,12 @@
               <div class="field"><div class="val" id="cmdVal">node</div><button class="btn ghost sm" type="button" data-copy="cmdVal">Copy</button></div>
               <label>Arguments</label>
               <div class="field"><div class="val" id="argVal"></div><button class="btn ghost sm" type="button" data-copy="argVal">Copy</button></div>
-              <p class="note">Apps that only accept a web link (some versions of ChatGPT) can't use MooPay yet.</p>
+              <p class="note">Apps that only accept a web link (some versions of ChatGPT) can't use moopay yet.</p>
             </div>
           </li>
           <li>
             <h3>Try it</h3>
-            <p>Ask your AI: "Use MooPay to send 2 USDC to my Solana address." Then open the pay link it gives you and press Send.</p>
+            <p>Ask your AI: "Use moopay to send 2 USDC to my Solana address." Then open the pay link it gives you and press Send.</p>
             <p class="note" style="margin-top:0">Optional: for lower fees, get a free key from the <a href="https://partners.near-intents.org/home" rel="noopener" style="color:var(--accent-2)">NEAR Intents partner page</a> and ask your AI app to add it as <code>ONECLICK_JWT</code>.</p>
           </li>
         </ol>
@@ -287,7 +287,7 @@
       <div class="limits" style="margin-top:36px">
         <p><strong>It's real money.</strong> There is no practice mode. Start with a small amount, like 2 or 3 USDC.</p>
         <p><strong>Keep claim codes safe.</strong> Anyone who has the code can take the money. If you lose it, the money is lost.</p>
-        <p><strong>Not a perfect privacy tool.</strong> MooPay makes it harder to link the sender and the receiver, but it can't hide everything.</p>
+        <p><strong>Not a perfect privacy tool.</strong> moopay makes it harder to link the sender and the receiver, but it can't hide everything.</p>
         <p><strong>Small fees apply.</strong> There is a network fee of about 0.3 USDC on each payment, so tiny payments aren't worth it. Your AI shows you the price before you pay.</p>
       </div>
     </div>
@@ -296,7 +296,7 @@
 
 <footer>
   <div class="wrap">
-    <img src="assets/moopay-logo.png" alt="MooPay">
+    <img src="assets/moopay-logo.png" alt="moopay">
     <span>Built for the NEAR hackathon</span>
   </div>
 </footer>

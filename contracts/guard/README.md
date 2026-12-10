@@ -1,13 +1,13 @@
-# MooPay Guard (NEAR contract)
+# moopay Guard (NEAR contract)
 
 A spending guard that the chain enforces, so the rules still hold if the agent's server is breached.
 
-**Status: written and unit tested, not deployed, not audited, and not used by the MooPay server yet.** Today the same rules are enforced by the server (`src/agent/policy.ts`). This contract is the next step: move enforcement on chain.
+**Status: written and unit tested, not deployed, not audited, and not used by the moopay server yet.** Today the same rules are enforced by the server (`src/agent/policy.ts`). This contract is the next step: move enforcement on chain.
 
 ## How it would be used
 
 1. The user deploys the guard on an account they control and funds it. The owner is their own wallet.
-2. The MooPay server holds a limited key for the `agent` account. That key can only call `transfer` on the guard. It cannot withdraw, change limits or trust receivers.
+2. The moopay server holds a limited key for the `agent` account. That key can only call `transfer` on the guard. It cannot withdraw, change limits or trust receivers.
 3. A stolen server key can lose at most `per_day` per token, and only after the hold.
 
 ## Rules it enforces

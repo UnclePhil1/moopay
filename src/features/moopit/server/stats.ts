@@ -1,5 +1,5 @@
 /**
- * Team-only MooPit counters that outlive any one agent. A member's vault can be refilled (which wipes its own scan counts and closed trades),
+ * Team-only moopit counters that outlive any one agent. A member's vault can be refilled (which wipes its own scan counts and closed trades),
  * an account can leave, and the ledger keeps only the newest trades, so none of the all-time numbers can be worked out from the agents themselves.
  * This file keeps them: it is told what happened (never what a member holds), keeps plain numbers and a few capped lists of public token mints, and saves them.
  */

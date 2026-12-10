@@ -39,7 +39,7 @@ const link = JSON.parse(((await client.callTool({ name: "route_cross_chain_inten
 console.log("pay-link call ->", link.code ?? link.mode);
 const page = await fetch(`http://127.0.0.1:${PORT}/pay/${TOKEN}/abcdefghij`);
 assert.equal(page.status, 200);
-assert.match(await page.text(), /Pay with MooPay/);
+assert.match(await page.text(), /Pay with moopay/);
 assert.equal((await fetch(`http://127.0.0.1:${PORT}/pay/${TOKEN}/assets/pay.js`)).status, 200);
 assert.equal((await fetch(`http://127.0.0.1:${PORT}/pay/${TOKEN}/assets/..%2F..%2Fetc%2Fpasswd`)).status, 404);
 assert.equal((await fetch(`http://127.0.0.1:${PORT}/pay/bad/abcdefghij`)).status, 404);

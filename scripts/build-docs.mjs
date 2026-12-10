@@ -120,22 +120,22 @@ const template = (p, i) => {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>${esc(p.meta.title)} - MooPay Docs</title>
+<title>${esc(p.meta.title)} - moopay Docs</title>
 <meta name="description" content="${esc(p.meta.description)}">
 <link rel="canonical" href="${ORIGIN}${url(p)}">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="MooPay Docs">
-<meta property="og:title" content="${esc(p.meta.title)} - MooPay Docs">
+<meta property="og:site_name" content="moopay Docs">
+<meta property="og:title" content="${esc(p.meta.title)} - moopay Docs">
 <meta property="og:description" content="${esc(p.meta.description)}">
 <meta property="og:url" content="${ORIGIN}${url(p)}">
 <meta property="og:image" content="${ORIGIN}/app/assets/moopay-logo.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:site" content="@moopaydotcash">
-<meta name="twitter:title" content="${esc(p.meta.title)} - MooPay Docs">
+<meta name="twitter:title" content="${esc(p.meta.title)} - moopay Docs">
 <meta name="twitter:description" content="${esc(p.meta.description)}">
 <meta name="theme-color" content="#0a0a0a">
-<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "TechArticle", headline: p.meta.title, description: p.meta.description, url: ORIGIN + url(p), inLanguage: "en", isPartOf: { "@type": "WebSite", name: "MooPay Docs", url: ORIGIN + "/docs" }, publisher: { "@type": "Organization", name: "MooPay", logo: { "@type": "ImageObject", url: ORIGIN + "/app/assets/moopay-logo.png" } } }).replace(/</g, "\\u003c")}</script>
+<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "TechArticle", headline: p.meta.title, description: p.meta.description, url: ORIGIN + url(p), inLanguage: "en", isPartOf: { "@type": "WebSite", name: "moopay Docs", url: ORIGIN + "/docs" }, publisher: { "@type": "Organization", name: "moopay", logo: { "@type": "ImageObject", url: ORIGIN + "/app/assets/moopay-logo.png" } } }).replace(/</g, "\\u003c")}</script>
 <link rel="alternate" type="text/markdown" href="${url(p)}.md">
 <link rel="icon" href="/app/assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -209,14 +209,14 @@ const template = (p, i) => {
 </head>
 <body>
 <header class="top"><div class="bar">
-  <a href="/"><img src="/app/assets/moopay-logo.png" alt="MooPay"></a>
+  <a href="/"><img src="/app/assets/moopay-logo.png" alt="moopay"></a>
   <nav class="tabs">${tabs}</nav>
-  <a class="open" href="/agent">Open MooPay</a>
+  <a class="open" href="/agent">Open moopay</a>
   <button class="menu" id="menu" type="button" aria-controls="side" aria-expanded="false">Menu</button>
 </div></header>
 <div class="shell">
   <div class="scrim" id="scrim"></div>
-  <aside class="side" id="side" aria-label="Menu"><div class="sidehead"><img src="/app/assets/moopay-logo.png" alt="MooPay"><button class="x" id="x" type="button" aria-label="Close menu">&times;</button></div><nav class="sidetabs">${tabs}<a href="/agent">Open MooPay</a></nav>${side}</aside>
+  <aside class="side" id="side" aria-label="Menu"><div class="sidehead"><img src="/app/assets/moopay-logo.png" alt="moopay"><button class="x" id="x" type="button" aria-label="Close menu">&times;</button></div><nav class="sidetabs">${tabs}<a href="/agent">Open moopay</a></nav>${side}</aside>
   <main class="doc">
     <h1>${esc(p.meta.title)}</h1>
     <p class="desc">${esc(p.meta.description)}</p>
@@ -256,7 +256,7 @@ pages.forEach((p, i) => {
   writeFileSync(`${file}.html`, template(p, i));
   writeFileSync(`${file}.md`, `${note}# ${p.meta.title}\n\n${p.meta.description}\n\n${p.body}\n`);
 });
-const llms = ["# MooPay Docs", "", ...nav.tabs.flatMap((t) => [`## ${t.name}`, ...pages.filter((p) => p.tab === t).map((p) => `- [${p.meta.title}](${ORIGIN}${url(p)}.md): ${p.meta.description}`), ""])];
+const llms = ["# moopay Docs", "", ...nav.tabs.flatMap((t) => [`## ${t.name}`, ...pages.filter((p) => p.tab === t).map((p) => `- [${p.meta.title}](${ORIGIN}${url(p)}.md): ${p.meta.description}`), ""])];
 writeFileSync(join(OUT, "llms.txt"), llms.join("\n"));
 // robots.txt and sitemap.xml sit one level up, so the server can hand them out at the site root
 const today = new Date().toISOString().slice(0, 10);

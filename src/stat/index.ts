@@ -10,7 +10,7 @@ import { csv, metrics, pickOf } from "./metrics.js";
 /*
  * The team's numbers page, at /stat, behind one shared password from MOOPAY_STAT_PASSWORD. With no password set the page is off.
  * The page asks for it in its own box (no user name), then keeps a signed cookie that lasts two hours from the last use.
- * Another MooPay run reporting in (report.ts) sends the same password as a Bearer token.
+ * Another moopay run reporting in (report.ts) sends the same password as a Bearer token.
  */
 const digest = (s: string) => createHash("sha256").update(s).digest();
 const SESSION_MS = 2 * 3_600_000;
@@ -47,7 +47,7 @@ function page(res: ServerResponse, file: string): void {
   res.end(withNonce(readFileSync(join(ROOT, "src", "stat", file)), nonce));
 }
 
-/** What the page may read and do about MooPit. Supplied by the server; absent when MooPit is off. */
+/** What the page may read and do about moopit. Supplied by the server; absent when moopit is off. */
 export interface MoopitAdmin { data(): unknown; houseSellAll(): Promise<{ sold: number; failed: number } | undefined>; houseResume(): boolean }
 
 export function handleStat(req: IncomingMessage, res: ServerResponse, path: string, users: () => UserRec[], now: number, history?: Parameters<typeof metrics>[2], ingest?: (rows: unknown[]) => number, moopit?: MoopitAdmin): boolean {
@@ -55,7 +55,7 @@ export function handleStat(req: IncomingMessage, res: ServerResponse, path: stri
   if (!want) return reply(res, 404, { error: "not found" }), true;
   res.setHeader("x-robots-tag", "noindex");
 
-  // another MooPay run reporting its payments
+  // another moopay run reporting its payments
   if (req.method === "POST" && path === "/stat/ingest") {
     const auth = req.headers.authorization ?? "";
     const r = /^Bearer /i.test(auth) ? guess(auth.slice(7), want, now) : "wrong";
@@ -76,7 +76,7 @@ export function handleStat(req: IncomingMessage, res: ServerResponse, path: stri
   if (req.method === "POST" && (path === "/stat/moopit/house/sellall" || path === "/stat/moopit/house/resume")) {
     if (!signedIn(req, now, want)) return reply(res, 401, { error: "sign in" }), true;
     if (req.headers["x-moopay-stat"] !== "1") return reply(res, 403, { error: "not from the stat page" }), true;
-    if (!moopit) return reply(res, 503, { error: "MooPit is off" }), true;
+    if (!moopit) return reply(res, 503, { error: "moopit is off" }), true;
     keepSignedIn(req, res, now, want);
     if (path.endsWith("/resume")) { const ok = moopit.houseResume(); return reply(res, ok ? 200 : 503, { ok, moopit: moopit.data() }), true; }
     void moopit.houseSellAll().then((r) => reply(res, r ? 200 : 503, { ok: !!r, ...(r ?? {}), moopit: moopit.data() })).catch(() => reply(res, 500, { error: "Sell all did not finish. Look at the house agent and try again." }));
