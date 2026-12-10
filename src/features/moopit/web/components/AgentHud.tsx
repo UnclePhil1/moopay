@@ -93,7 +93,7 @@ function Ticker({ tape, pulse, error }: { tape: TapeItem[]; pulse: FloorPulse | 
         className="flex h-full shrink-0 items-center gap-1.5 border-l border-white/10 px-2.5 text-[11px] text-slate-400 hover:text-slate-200 sm:px-3"
       >
         <span className="hidden sm:inline">Powered by</span>
-        <img src="/app/assets/coingecko-logo.svg" alt="CoinGecko API" height={14} className="h-3.5 w-auto rounded-sm bg-white px-1.5 py-0.5 box-content" />
+        <img src="/app/assets/coingecko-logo-white.png" alt="CoinGecko API" height={16} className="h-4 w-auto" />
       </a>
     </div>
   );
