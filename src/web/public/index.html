@@ -124,7 +124,7 @@
   .cmd { display:flex; gap:14px; align-items:baseline; padding:10px 14px; border-radius:12px; width:100%; background:none; border:0; text-align:left; }
   .cmd.sel,.cmd:hover { background:rgba(244,239,230,.08); } .cmd b { min-width:84px; font-weight:700; } .cmd span { color:var(--muted); font-size:13.5px; }
   .toast { position:fixed; left:50%; bottom:100px; transform:translateX(-50%); background:#f4efe6; color:#000; padding:10px 18px; border-radius:999px; font-weight:600; font-size:14px; z-index:30; }
-  @media (max-width:640px) { .how .txt { display:none; } .how .ico { display:block; } header { padding:12px 14px; } .wrap { padding:16px 14px; } .composer { padding:8px 12px 12px; } .note { display:none; } }
+  @media (max-width:640px) { .how .txt { display:none; } .how .ico { display:block; } header { padding:12px 14px; gap:8px; } header img { height:18px; } #state { display:none; } .how { display:none; } .pill { padding:5px 9px; } .trymp { padding:6px 10px; } .wrap { padding:16px 14px; } .composer { padding:8px 12px 12px; } .note { display:none; } }
   /* Long words, addresses and keys wrap instead of pushing the page sideways. Flex children need min-width:0 or they refuse to shrink. */
   #scroll { overflow-x:hidden; }
   .wrap, .msg, .body, .card, .steps, .list, .li, .row > *, .step > *, .modal .box, .sheet .box { min-width:0; }
@@ -165,7 +165,7 @@
     <img src="/app/assets/moopay-logo.png" alt="moopay">
     <span class="spacer"></span>
     <div id="vlang" translate="no"></div>
-    <a class="trymp" href="/moopit">Try moopit</a>
+    <a class="trymp" href="/moopit">moopit</a>
     <a class="how" href="/docs" target="_blank" rel="noopener" aria-label="How it works" title="How it works"><svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span class="txt">How it works</span></a>
     <span class="pill" id="nohist" hidden title="Your chat is not saved. Type /history to change that">Chat not saved</span>
     <span class="pill" id="frozen" hidden title="Nothing can leave this account. Type /unfreeze to lift it">Frozen</span>
@@ -340,7 +340,7 @@ function card(c) {
       h("div", { class: "sub" }, "Balance"), h("div", { class: "big" }, "$" + Number(c.balanceUsd).toFixed(2)), row("Spent today", usd(c.spentToday || 0)), row("moo points", String(c.points || 0)),
       c.needsPasskey ? h("div", { class: "sub", style: "margin-top:10px" }, "Your wallet address appears once you add a passkey (Face ID, fingerprint or screen lock). Until then nothing can be sent to this wallet, so no money is left unprotected.") : h("div", {},
       h("div", { class: "sub", style: "margin-top:10px" }, "Deposit address (NEAR network)"), h("div", { class: "code" }, h("code", {}, c.address), h("button", { onclick: (e) => copy(c.address, e.target) }, "Copy")),
-      h("div", { class: "sub", style: "margin-top:10px" }, "It's a real NEAR wallet. ", h("a", { href: c.explorer, target: "_blank", rel: "noopener noreferrer" }, "See it on the blockchain"), ". Take your money out any time with /withdraw.")),
+      h("div", { class: "sub", style: "margin-top:10px" }, "Real NEAR wallet. ", h("a", { href: c.explorer, target: "_blank", rel: "noopener noreferrer" }, "See it on the blockchain"), ".")),
       c.setupSteps?.length ? h("div", { style: "margin-top:12px" }, c.setupSteps.map((s, i) => h("div", { class: "step" }, h("span", { class: "i" }, (i + 1) + "."), s))) : h("div", { style: "margin-top:10px" }, h("span", { class: "tag ok" }, "Ready")));
     case "payment": {
       const tone = /DELIVERED|CLAIMED/.test(c.status) ? "ok" : /FAIL|REFUND/.test(c.status) ? "bad" : "";
@@ -408,8 +408,8 @@ function preflight(p) {
     p.checks.map((t) => h("div", { class: "sub", style: "margin-top:4px" }, "✓ " + t)));
 }
 function approvalCard(c) {
-  const ok = h("button", { class: "btn" }, "Confirm"), no = h("button", { class: "btn ghost" }, "Decline");
-  const el = h("div", { class: "card" }, h("div", { class: "sub" }, "Needs your OK"), h("h3", {}, c.summary), h("div", { class: "sub", style: "margin-top:4px" }, c.reason), c.preflight ? preflight(c.preflight) : null, c.flows ? h("div", { class: "sub", style: "margin-top:6px" }, h("b", {}, "Your passkey approves: "), window.moopayPasskey.describe(c.flows).join("; ")) : null, (c.details || []).map(([k, v]) => h("div", { class: "row" }, h("span", {}, k), h("b", { style: "word-break:break-all;text-align:right;max-width:70%" }, v))), h("div", { class: "btns" }, ok, no));
+  const ok = h("button", { class: "btn" }, c.flows ? "Approve" : "Confirm"), no = h("button", { class: "btn ghost" }, "Decline");
+  const el = h("div", { class: "card" }, h("div", { class: "sub" }, "Needs your OK"), h("h3", {}, c.summary), c.preflight ? preflight(c.preflight) : null, (c.details || []).map(([k, v]) => h("div", { class: "row" }, h("span", {}, k), h("b", { style: "word-break:break-all;text-align:right;max-width:70%" }, v))), h("div", { class: "btns" }, ok, no));
   const act = async (yes) => {
     ok.disabled = no.disabled = true; el.style.opacity = ".7"; work(true, yes ? "Working…" : "Cancelling");
     try {
@@ -582,13 +582,12 @@ async function strong(purpose, extra) {
   catch (e) { throw new Error(passkeyWords(e)); }
 }
 async function addPasskey() {
-  if (!(await ask({ title: "Add a passkey?", text: "Your device will ask for your fingerprint, face or PIN. After that, payments that need your OK ask for it too. No password and no sign-up.", confirm: "Add passkey" }))) return;
   try {
     const st = await (await api("passkey/status")).json();
     const o = await post("passkey/register-options", st.count ? { assertion: await strong("addkey") } : undefined);
     const resp = await window.moopayPasskey.register(o);
     await post("passkey/register", { response: resp });
-    clearEmpty(); await say(agent(), "Done. Your passkey is on. Payments that need your OK now ask for your fingerprint, face or PIN, on this app and on X."); if ((await (await api("passkey/status")).json()).secure) { const b = agent(); await say(b, "One more thing: make a recovery key, so you can always take your money out even if moopay is down or you lose your passkey."); b.append(h("button", { class: "chip", type: "button", onclick: () => void addRecoveryKey() }, "Make a recovery key")); down(); }
+    clearEmpty(); await say(agent(), "Biometrics are on. You can send money now."); if ((await (await api("passkey/status")).json()).secure) { const b = agent(); await say(b, "Last step: make a recovery key, in case you lose your passkey."); b.append(h("button", { class: "chip", type: "button", onclick: () => void addRecoveryKey() }, "Make a recovery key")); down(); }
   } catch (e) { await fail({ message: passkeyWords(e) }, "I couldn't add the passkey."); }
 }
 /** Remove one passkey. To replace one, add the new one first (/passkey), then remove the old one here. The last passkey can't be removed. */
@@ -669,8 +668,8 @@ async function bioNudge() {
       return;
     }
     const b = agent();
-    await say(b, "Turn on biometric verification to keep your money safe. Add a passkey (fingerprint, face or PIN) and every payment that needs your OK has to be confirmed by you, here in the app and on X. Nobody else can approve a payment, even if someone gets into your X account.");
-    b.append(h("button", { class: "chip", type: "button", onclick: () => void addPasskey() }, "Set up biometrics"));
+    b.append(h("button", { class: "btn", type: "button", onclick: () => void addPasskey() }, "Setup biometrics"));
+    b.append(h("div", { class: "sub", style: "margin-top:8px" }, "To carry out transactions, you must first setup biometrics verification."));
     down();
   } catch {}
 }
@@ -887,10 +886,9 @@ document.addEventListener("keydown", (e) => { if (e.key === "/" && document.acti
 $("form").addEventListener("submit", (e) => { e.preventDefault(); if (busy) void stop(); else void submit(); });
 
 function start() {
-  chat.replaceChildren(h("div", { id: "empty", class: "empty" }, h("img", { src: "/app/assets/moopay-mark.png", alt: "" }), h("h2", {}, "Where should the money go?"),
-    h("p", {}, "Tell me in plain words. I find the route, send it, and follow it until it lands."),
-    h("div", { class: "chips" }, [["Show my account", "Show my account"], ["Add money", "Add $20 from my Solana wallet"], ["Send money", "Send $20 to "], ["Private claim", "Create a private claim of $20 for "]].map(([l, c]) => h("button", { class: "chip", onclick: () => { if (c.endsWith(" ")) { input.value = c; input.focus(); sync(); } else void submit(c); } }, l)),
-      h("a", { class: "chip", href: "/guide", target: "_blank", rel: "noopener", style: "text-decoration:none" }, "How it works"))));
+  chat.replaceChildren(h("div", { id: "empty", class: "empty" }, h("img", { src: "/app/assets/moopay-mark.png", alt: "" }), h("h2", {}, "What do you want to do?"),
+    h("p", {}, "Say it in plain words."),
+    h("div", { class: "chips" }, [["Send money", "Send $20 to "], ["Gift", "Create a private claim of $20 for "], ["Trade", "/moopit"]].map(([l, c]) => h("button", { class: "chip", onclick: () => { if (c === "/moopit") location.href = "/moopit"; else if (c.endsWith(" ")) { input.value = c; input.focus(); sync(); } else void submit(c); } }, l)))));
 }
 
 /** Asks a new user for a name once, before the chat. It becomes their wallet address (name + suffix). True when a name was set. */
@@ -912,7 +910,7 @@ function floatNotice(floatUsd) {
   if (!floatUsd) return;
   const key = "moopay.floatNotice." + floatUsd;
   try { if (localStorage.getItem(key)) return; } catch {}
-  $("bannerText").replaceChildren(h("b", {}, "Up to " + usd(floatUsd)), " can stay in your agent wallet. Anything above that is sent to your payout wallet.");
+  $("bannerText").replaceChildren(h("b", {}, "Up to " + usd(floatUsd)), " stays in your wallet. The rest goes to your payout wallet.");
   $("banner").hidden = false;
   $("bannerX").onclick = () => { $("banner").hidden = true; try { localStorage.setItem(key, "1"); } catch {} };
 }
@@ -927,7 +925,7 @@ async function boot() {
     floatNotice(s.account?.rules?.floatUsd); lastEvent = s.lastEventId || 0; aiInfo = s.ai; $("frozen").hidden = !s.frozen; saveChat = s.saveChat !== false; $("nohist").hidden = saveChat;
     if (!s.live) { $("dot").style.background = "var(--warn)"; $("state").textContent = "AI not connected"; }
     if (s.chat?.length) { clearEmpty(); for (const m of s.chat) { if (m.role === "user") userMsg(m.content, m.id); else { const b = agent(m.id); { const tx = h("div", { class: "txt" }); setText(tx, m.content); b.append(tx); } } } }
-    else if (s.account?.setupSteps?.length) { const b = agent(); await say(b, "Your private account is ready. No sign-up and no wallet to connect. This is a real NEAR wallet that you can inspect, withdraw from, or export. To start, add money (from any chain):"); b.append(card({ kind: "account", ...s.account })); }
+    else if (s.account?.setupSteps?.length) { const b = agent(); await say(b, "Your account is ready. Add money to start:"); b.append(card({ kind: "account", ...s.account })); }
     for (const a of s.approvals || []) agent().append(card(a));
     nudge(s.account?.balanceUsd); if (s.account?.legacy) await secureNudge(s); else await bioNudge();
   } catch (e) { $("state").textContent = "Offline"; }

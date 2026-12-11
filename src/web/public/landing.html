@@ -48,7 +48,8 @@
   .tag { align-self:flex-start; background:var(--fg); color:#0a0a0a; padding:2px 6px; font-size:11px; text-transform:uppercase; }
   h1 { margin:20px 0 0; font:800 clamp(34px, 5.4vw, 76px)/1 var(--sans); letter-spacing:-.04em; text-transform:uppercase; display:flex; flex-direction:column; align-items:flex-start; }
   h1 span { border:1px solid var(--line); padding:4px 16px 6px; margin-top:-1px; background:var(--bg); }
-  .cta { align-self:flex-start; margin-top:48px; background:var(--fg); color:#0a0a0a; padding:12px 18px; text-transform:uppercase; border:1px solid var(--fg); transition:background .2s, color .2s; }
+  .lede { margin:22px 0 0; max-width:44ch; color:var(--mute); font-size:15px; line-height:1.6; }
+  .cta { align-self:flex-start; margin-top:36px; background:var(--fg); color:#0a0a0a; padding:12px 18px; text-transform:uppercase; border:1px solid var(--fg); transition:background .2s, color .2s; }
   .cta:hover, .cta:focus-visible { background:#0a0a0a; color:var(--fg); outline:none; }
   .dots { display:flex; justify-content:space-between; padding:0 48px; height:88px; align-items:center; border-top:1px solid var(--line); background:var(--bg); }
   .dots button { width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:none; color:var(--mute); font:inherit; cursor:pointer; transition:background .2s, color .2s, border-color .2s; }
@@ -92,9 +93,15 @@
     .left { opacity:0; visibility:hidden; transition:opacity .45s ease .15s, visibility 0s .45s; }
     .app.show-left .left { opacity:1; visibility:visible; transition:opacity .45s ease .15s, visibility 0s; }
     .app.show-left .right { opacity:0; visibility:hidden; transition:opacity .45s ease, visibility 0s .45s; }
-    .top, .hero { padding-inline:20px; } .top { padding-block:16px; } .top nav { gap:16px; }
-    h1 { font-size:min(12vw, 64px); } h1 span { padding:4px 12px 6px; }
-    .cta { margin-top:32px; } .dots { display:none; }
+    .top, .hero { padding-inline:20px; } .top { padding-block:14px; } .top nav { gap:12px; font-size:12px; } .top nav a.navbtn { padding:5px 10px; }
+    .logo img { height:18px; }
+    .hero { align-items:center; text-align:center; padding-block:16px; }
+    .tag { align-self:center; background:none; color:var(--fg); border:1px solid var(--fg); border-radius:999px; padding:7px 14px; letter-spacing:.08em; font-size:11px; }
+    h1 { align-items:center; font-size:clamp(34px, 11.5vw, 60px); line-height:1.02; margin-top:22px; }
+    h1 span { border:0; background:none; padding:0; margin:0; }
+    .lede { font-size:14px; margin-inline:auto; max-width:34ch; }
+    .cta { align-self:center; margin-top:28px; padding:14px 22px; border-radius:6px; font-weight:700; }
+    .dots { display:none; }
     .slide { padding:20px 20px 32px; } .art svg { width:min(220px, 60%); } .hint { right:20px; }
     .slide h2 { font-size:34px; } .slide p { font-size:15px; }
   }
@@ -109,9 +116,10 @@
       <nav><a class="navbtn" href="/moopit">moopit</a><a href="/docs">Docs</a><a href="/agent">Connect</a></nav>
     </div>
     <div class="hero">
-      <span class="tag">AI money agent</span>
-      <h1><span>Money that</span><span>moves in</span><span>private.</span></h1>
-      <a class="cta" href="/agent">Open the agent &rarr;</a>
+      <span class="tag">Intent-based money layer</span>
+      <h1><span>Money that</span><span>moves on</span><span>your terms.</span></h1>
+      <p class="lede">Chat-native, intent-based payments, gifting, and trading with biometric mandates and float limits. Works with your existing wallets.</p>
+      <a class="cta" href="/agent">Open moopay &rarr;</a>
     </div>
     <div class="dots" id="dots" role="tablist" aria-label="Sections"></div>
   </section>

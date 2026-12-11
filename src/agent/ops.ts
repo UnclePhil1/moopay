@@ -249,10 +249,10 @@ export class AgentOps {
     const todo: string[] = [];
     /* A signer-held wallet shows no address until a passkey is in force, so no money can arrive before the owner has locked it. */
     const hidden = Boolean(u.tee && !u.tee.passkey);
-    if (hidden) todo.push("Add a passkey (Settings, Secure this wallet) to get your wallet address. Nothing can be received until then, so no money is ever left unprotected");
-    else if (totalUsd < 0.01) todo.push("Add money: tell me \"add $20 from my Solana (or Ethereum, Bitcoin) wallet\", or send NEAR, USDC or USDT on the NEAR network to the address");
-    else if (nat < MIN_GAS && tok > 0n && !this.sponsor) todo.push("To pay network fees automatically, moopay needs the operator's fee sponsor, or about 0.1 NEAR sent to the same address");
-    if (!u.rules.payoutAddress) todo.push("Tell me your own NEAR wallet so I can send back anything above your float");
+    if (hidden) todo.push("Setup biometrics to get your wallet address");
+    else if (totalUsd < 0.01) todo.push("Add money: say \"add $20 from my Solana wallet\", or send to the address");
+    else if (nat < MIN_GAS && tok > 0n && !this.sponsor) todo.push("Network fees: send about 0.1 NEAR to the same address");
+    if (!u.rules.payoutAddress) todo.push("Add your own NEAR wallet for payouts");
     const data = {
       address: hidden ? "" : u.accountId, explorer: hidden ? "" : "https://nearblocks.io/address/" + u.accountId, needsPasskey: hidden, legacy: this.store.usesSigner && !u.tee, balanceUsd: totalUsd.toFixed(2), rules: u.rules,
       points: u.points ?? 0, spentToday: spentToday(u, this.now()), schedules: u.tasks.map((t) => ({ id: t.id, text: t.text })), pendingApprovals: u.approvals.filter((a) => a.status === "pending").length, setupSteps: todo,
