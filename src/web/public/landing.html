@@ -65,6 +65,7 @@
   .art circle { fill:#0a0a0a; }
   .slide h2 { margin:0 0 16px; font:800 clamp(30px, 4vw, 52px)/1 var(--sans); letter-spacing:-.04em; text-transform:uppercase; }
   .slide p { margin:0; max-width:40ch; font-size:16px; line-height:1.6; }
+  .slidecta { display:none; }
 
   .stage { container-type:inline-size; position:relative; overflow:hidden; background:#0a0a0a; color:#f4efe6; width:min(100%, 560px, calc((100dvh - 340px) * 16 / 9)); aspect-ratio:16/9; font-family:var(--sans); }
   .stage .ly { position:absolute; inset:0; opacity:0; }
@@ -104,6 +105,8 @@
     .dots { display:none; }
     .slide { padding:20px 20px 32px; } .art svg { width:min(220px, 60%); } .hint { right:20px; }
     .slide h2 { font-size:34px; } .slide p { font-size:15px; }
+    .slidecta { display:inline-block; align-self:flex-start; margin-top:20px; padding:12px 18px; border:1px solid #0a0a0a; border-radius:0; background:none; color:#0a0a0a; text-transform:uppercase; font-weight:700; font-size:13px; }
+    .slidecta:active { background:#0a0a0a; color:#f4efe6; }
   }
   @media (prefers-reduced-motion: reduce) { .slide, .slide.on { transition:none; transform:none; } }
 </style>
@@ -154,7 +157,7 @@
   const art = (s) => { const u = 60; return '<svg viewBox="0 0 ' + 3 * u + " " + 3 * u + '" aria-hidden="true">' + s.c.map(([x, y]) => '<rect x="' + x * u + '" y="' + y * u + '" width="' + u + '" height="' + u + '"/>').join("") + s.d.map(([x, y]) => '<circle cx="' + x * u + '" cy="' + y * u + '" r="3"/>').join("") + "</svg>"; };
   const right = document.getElementById("right"), dots = document.getElementById("dots");
   SLIDES.forEach((s, i) => {
-    right.insertAdjacentHTML("beforeend", '<article class="slide"><div class="art">' + (s.anim ? STAGE : s.img ? '<img class="shot" src="' + s.img + '" alt="' + s.alt + '">' : art(s)) + "</div><h2>" + s.t + "</h2><p>" + s.p + "</p></article>");
+    right.insertAdjacentHTML("beforeend", '<article class="slide"><div class="art">' + (s.anim ? STAGE : s.img ? '<img class="shot" src="' + s.img + '" alt="' + s.alt + '">' : art(s)) + "</div><h2>" + s.t + "</h2><p>" + s.p + '</p><a class="slidecta" href="/agent">Open moopay &rarr;</a></article>');
     const b = document.createElement("button"); b.textContent = i + 1; b.setAttribute("aria-label", s.t); b.onclick = () => go(i); dots.append(b);
   });
   const slides = [...right.querySelectorAll(".slide")], btns = [...dots.children];
